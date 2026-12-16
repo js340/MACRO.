@@ -1,0 +1,155 @@
+# Shown name | extra search words | exact dataset name | portion:grams; ...
+Banana | | Bananas, raw | medium:118; small:100; large:136
+Apple | | Apples, raw, with skin | medium:180; small:150
+Orange | | Oranges, raw | medium:140
+Satsuma / clementine | easy peeler tangerine mandarin | Clementines, raw | one:74
+Grapes | | Grapes, red or green (European type, such as Thompson seedless), raw | handful:80
+Strawberries | strawberry | Strawberries, raw | handful:80
+Blueberries | blueberry | Blueberries, raw | handful:80
+Raspberries | raspberry | Raspberries, raw | handful:80
+Pear | | Pears, raw | medium:178
+Plum | | Plums, raw | one:66
+Pineapple | | Pineapple, raw | slice:84
+Mango | | Mangos, raw | half:150
+Melon, honeydew | | Melons, honeydew, raw | slice:150
+Watermelon | | Watermelon, raw | slice:280
+Kiwi | | Kiwifruit, green, raw | one:69
+Cherries | cherry | Cherries, sweet, raw | handful:80
+Dates, medjool | | Dates, medjool | one:24
+Raisins | | Raisins, dark, seedless | tbsp:15
+Avocado | | Avocados, raw | half:75; whole:150
+Tomato | | Tomatoes, red, ripe, raw | medium:120; cherry tomato:15
+Cucumber | | Cucumber, with peel, raw | 5 cm piece:80
+Carrot, raw | | Carrots, raw | medium:61
+Carrots, boiled | | Carrots, cooked, boiled, drained, without salt | portion:80
+Onion, raw | | Onions, raw | medium:150
+Red pepper, raw | bell capsicum | Peppers, sweet, red, raw | medium:160
+Green pepper, raw | bell capsicum | Peppers, sweet, green, raw | medium:160
+Broccoli, raw | | Broccoli, raw | portion:80
+Broccoli, boiled | | Broccoli, cooked, boiled, drained, without salt | portion:80
+Cauliflower, boiled | | Cauliflower, cooked, boiled, drained, without salt | portion:80
+Spinach, raw | | Spinach, raw | handful:30
+Lettuce, romaine | salad cos | Lettuce, cos or romaine, raw | portion:80
+Rocket | arugula salad | Arugula, raw | handful:20
+Mushrooms, raw | | Mushrooms, white, raw | portion:80
+Courgette, raw | zucchini | Squash, summer, zucchini, raw | medium:200
+Aubergine, raw | eggplant | Eggplant, raw | half:200
+Cabbage, boiled | | Cabbage, cooked, boiled, drained, without salt | portion:80
+Peas, boiled | | Peas, green, frozen, cooked, boiled | portion:80
+Sweetcorn, boiled | corn | Corn, sweet, yellow, cooked, boiled | portion:80
+Green beans, boiled | | Beans, snap, green, cooked, boiled | portion:80
+Asparagus, cooked | | Asparagus, cooked, boiled, drained | spear:15
+Celery | | Celery, raw | stick:40
+Garlic | | Garlic, raw | clove:3
+Kale, raw | | Kale, raw | portion:80
+Beetroot, cooked | beets | Beets, cooked, boiled, drained | portion:80
+Parsnip, raw | | Parsnips, raw | medium:130
+Brussels sprouts, raw | | Brussels sprouts, raw | portion:80
+Leek, raw | | Leeks, (bulb and lower leaf-portion), raw | medium:89
+Coriander, fresh | cilantro | Coriander (cilantro) leaves, raw | 
+Mixed vegetables, boiled | veg | Vegetables, mixed, frozen, cooked, boiled | portion:80
+Potato, raw | | Potatoes, flesh and skin, raw | medium:213
+Potato, boiled | | Potatoes, boiled, cooked without skin, flesh, without salt | medium:167
+Potato, baked with skin | jacket | Potatoes, baked, flesh and skin, without salt | medium:173; large:299
+Sweet potato, baked | | Sweet potato, cooked, baked in skin, flesh, without salt | medium:114
+Chicken breast, raw | | Chicken, broiler or fryers, breast, skinless, boneless | one:170
+Chicken breast, roasted | grilled cooked | Chicken, breast, meat only, cooked, roasted | one:140
+Chicken thigh, cooked | | Chicken, thigh, meat only, cooked, roasted | one:52
+Chicken thigh with skin, raw | | Chicken, thigh, meat and skin, raw | 
+Turkey mince, 7% fat, raw | ground | Turkey, ground, 93% lean, 7% fat, raw | 
+Turkey breast, cooked | | Turkey, whole, breast, meat only, cooked | 
+Beef mince, 5% fat, raw | ground lean | Beef, ground, 95% lean meat / 5% fat, raw | 
+Beef mince, 10% fat, raw | ground | Beef, ground, 90% lean meat / 10% fat, raw | 
+Beef mince, 20% fat, raw | ground | Beef, ground, 80% lean meat / 20% fat, raw | 
+Sirloin steak, raw | beef | Beef, top sirloin, steak, raw | 
+Sirloin steak, grilled | beef cooked | Beef, top sirloin, steak, cooked, broiled | 
+Pork tenderloin, raw | fillet | Pork, fresh, loin, tenderloin, raw | 
+Pork tenderloin, cooked | fillet | Pork, fresh, loin, tenderloin, cooked | 
+Lamb mince, raw | ground | Lamb, ground, raw | 
+Streaky bacon, cooked | | Pork, cured, bacon, cooked, baked | rasher:8
+Ham, sliced | | Ham, sliced, regular (approximately 11% fat) | slice:28
+Salmon, farmed, raw | fish fillet | Fish, salmon, Atlantic, farmed, raw | fillet:120
+Salmon, farmed, cooked | fish fillet | Fish, salmon, Atlantic, farmed, cooked | fillet:110
+Cod, raw | fish fillet | Fish, cod, Atlantic, raw | fillet:140
+Haddock, raw | fish fillet | Fish, haddock, raw | fillet:140
+Mackerel, raw | fish fillet | Fish, mackerel, Atlantic, raw | 
+Tuna, tinned in water | canned fish | Fish, tuna, light, canned in water, drained solids | drained tin:102
+Prawns, cooked | shrimp | Crustaceans, shrimp, cooked | 
+Prawns, raw | shrimp | Crustaceans, shrimp, raw | 
+Tofu, firm | | Tofu, raw, firm, prepared with calcium sulfate | 
+Tempeh | | Tempeh | 
+Egg, raw | eggs | Egg, whole, raw, fresh | large:57; medium:50
+Egg, boiled | eggs | Egg, whole, cooked, hard-boiled | large:57; medium:50
+Egg, fried | eggs | Egg, whole, cooked, fried | one:50
+Egg, scrambled | eggs | Egg, whole, cooked, scrambled | two eggs:120
+Egg, poached | eggs | Egg, whole, cooked, poached | one:50
+Egg white, raw | eggs whites | Egg, white, raw, fresh | one:33
+Whole milk | | Milk, whole, 3.25% milkfat, with added vitamin D | glass 200 ml:206; splash:30
+Semi-skimmed milk | | Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D | glass 200 ml:206; splash:30
+Skimmed milk | | Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim) | glass 200 ml:206; splash:30
+Yogurt, plain, whole milk | yoghurt natural | Yogurt, plain, whole milk | pot:125
+Greek yogurt, whole milk | yoghurt | Yogurt, Greek, plain, whole milk | pot:150; tbsp:45
+Greek yogurt, fat free | yoghurt 0% | Yogurt, Greek, plain, nonfat | pot:150; tbsp:45
+Cheddar cheese | | Cheese, cheddar | slice:28
+Mozzarella | cheese | Cheese, mozzarella, whole milk | 
+Feta | cheese | Cheese, feta | 
+Parmesan | cheese | Cheese, parmesan, hard | tbsp grated:5
+Brie | cheese | Cheese, brie | 
+Goats cheese, soft | goat | Cheese, goat, soft type | 
+Cream cheese | philadelphia | Cheese, cream | tbsp:15
+Cottage cheese | | Cheese, cottage, creamed, large or small curd | half tub:150
+Butter, salted | | Butter, salted | tsp:5; tbsp:14
+Double cream | heavy | Cream, fluid, heavy whipping | tbsp:15
+Soured cream | sour | Cream, sour, cultured | tbsp:15
+Porridge oats, dry | oatmeal | Cereals, oats, regular and quick, not fortified, dry | serving:40
+White rice, dry | uncooked raw | Rice, white, long-grain, raw | serving:75
+White rice, cooked | boiled | Rice, white, long-grain, cooked | serving:180
+Brown rice, dry | uncooked raw | Rice, brown, long-grain, raw | serving:75
+Brown rice, cooked | boiled | Rice, brown, long-grain, cooked | serving:180
+Pasta, dry | spaghetti penne uncooked | Pasta, dry | serving:75
+Pasta, cooked | spaghetti penne boiled | Pasta, cooked, without added salt | serving:180
+Wholewheat pasta, cooked | whole wheat spaghetti | Pasta, whole-wheat, cooked | serving:180
+Egg noodles, cooked | | Noodles, egg, cooked | serving:160
+Couscous, dry | | Couscous, dry | serving:60
+Couscous, cooked | | Couscous, cooked | serving:150
+Quinoa, dry | uncooked | Quinoa, uncooked | serving:60
+Quinoa, cooked | | Quinoa, cooked | serving:150
+White bread | toast loaf | Bread, white | slice:38
+Wholemeal bread | brown whole wheat toast loaf | Bread, whole-wheat | slice:40
+Pitta bread, white | pita | Bread, pita, white | one:60
+Croissant | | Croissants, butter | one:57
+Kidney beans, cooked | red | Beans, kidney, red, mature seeds, cooked | 
+Lentils, cooked | | Lentils, mature seeds, cooked, boiled, without salt | 
+Lentils, red, dry | | Lentils, pink or red, raw | 
+Chickpeas, cooked | garbanzo | Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled | half tin:120
+Hummus | houmous | Hummus, commercial | tbsp:15
+Almonds | nuts | Nuts, almonds | handful:30
+Walnuts | nuts | Nuts, walnuts, english | handful:30
+Cashews, raw | nuts | Nuts, cashew nuts, raw | handful:30
+Pecans | nuts | Nuts, pecans | handful:30
+Peanuts, raw | nuts | Peanuts, all types, raw | handful:30
+Peanut butter, smooth | | Peanut butter, smooth style, with salt | tbsp:16
+Chia seeds | | Seeds, chia seeds, dried | tbsp:12
+Sunflower seeds | | Seeds, sunflower seed kernels, dried | tbsp:9
+Pumpkin seeds | | Seeds, pumpkin and squash seed kernels, dried | tbsp:9
+Olive oil | | Oil, olive, salad or cooking | tsp:4.5; tbsp:13.5
+Rapeseed / vegetable oil | canola | Oil, canola | tsp:4.5; tbsp:14
+Coconut oil | | Oil, coconut | tsp:4.5; tbsp:13.6
+Honey | | Honey | tsp:7; tbsp:21
+Sugar, white | | Sugars, granulated | tsp:4
+Maple syrup | | Syrups, maple | tbsp:20
+Jam | | Jams and preserves | tbsp:20
+Chocolate, milk | | Candies, milk chocolate | 
+Chocolate, dark 70-85% | | Chocolate, dark, 70-85% cacao solids | square:10
+Ketchup | tomato sauce catsup | Catsup | tbsp:17
+Mayonnaise | mayo | Salad dressing, mayonnaise | tbsp:14
+Soy sauce | | Soy sauce made from soy and wheat (shoyu) | tbsp:16
+Vanilla ice cream | | Ice creams, vanilla | scoop:66
+Orange juice | | Orange juice, chilled | glass 200 ml:207
+Coffee, black | | Beverages, coffee, brewed, prepared with tap water | mug:240
+Tea, black | | Beverages, tea, black, brewed, prepared with tap water | mug:240
+Cola | coke | Beverages, carbonated, cola | can 330 ml:340
+Lager / beer | pint | Alcoholic beverage, beer, all | pint:574; bottle 330 ml:333
+Red wine | | Alcoholic beverage, wine, table, red | glass 175 ml:174
+White wine | | Alcoholic beverage, wine, table, white | glass 175 ml:173
+Whey protein powder | shake | Beverages, Protein powder whey based | scoop:30

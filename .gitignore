@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env*
+# Personal exports and backups never belong in the repo
+*.xlsx
+*.csv
+*.zip
+macro-backup-*.json
+tests/e2e.mjs
