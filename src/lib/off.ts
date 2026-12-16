@@ -1,4 +1,5 @@
 import { num, type Food, type Nutrients, type Portion } from './nutrition'
+import { brandQuery } from './query'
 
 /** UPC-E is a shortened UPC-A; databases store the full number. */
 export function expandUpcE(code: string): string {
@@ -68,23 +69,35 @@ export async function lookup(code: string): Promise<Lookup> {
   } catch { return { kind: 'error' } }
 }
 
-export interface Hit { code: string; name: string; brand: string; kcal: number | null }
+export interface Hit { code: string; name: string; brand: string; kcal: number; per: string }
 const toHits = (list: any[]): Hit[] => {
   const seen = new Set<string>()
-  return list.map(p => ({ code: String(p.code ?? ''), name: text(p.product_name), brand: text(p.brands).split(',')[0].replace(/^[a-z]{2}:/, '').trim(), kcal: read(p.nutriments ?? {}, '100g')?.kcal ?? null }))
-    .filter(h => /^\d{6,14}$/.test(h.code) && h.name && !seen.has(h.code) && seen.add(h.code))
+  return list.flatMap(p => {
+    const n = p.nutriments ?? {}, per100 = read(n, '100g'), serving = per100 ? null : read(n, 'serving')
+    const kcal = (per100 ?? serving)?.kcal
+    const code = String(p.code ?? ''), name = text(p.product_name)
+    // Without calories there's nothing to log, so leave it out.
+    if (kcal === undefined || !name || !/^\d{6,14}$/.test(code) || seen.has(code)) return []
+    seen.add(code)
+    const ml = p.nutrition_data_per === '100ml' || p.product_quantity_unit === 'ml'
+    return [{ code, name, brand: text(p.brands).split(',')[0].replace(/^[a-z]{2}:/, '').trim(), kcal, per: per100 ? (ml ? '100 ml' : '100 g') : 'serving' }]
+  })
 }
 
-/** Branded food by name. UK products first, then anywhere, then the older search if the new one is down. */
+/** Branded food by name. UK products first, topped up from anywhere, then the older search if the new one is down. */
 export async function searchBrands(query: string): Promise<Hit[]> {
-  const words = query.replace(/[^\p{L}\p{N}\s%&'-]/gu, ' ').replace(/\s+/g, ' ').trim()
-  if (!words) return []
-  const f = 'code,product_name,brands,nutriments'
-  const find = async (q: string) => toHits((await getJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=en&page_size=25&fields=${f}`)).data?.hits ?? [])
+  const q = brandQuery(query)
+  if (!q) return []
+  const f = 'code,product_name,brands,nutrition_data_per,product_quantity_unit,nutriments'
+  const find = async (extra: string): Promise<any[]> => (await getJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q + extra)}&langs=en&page_size=30&fields=${f}`)).data?.hits ?? []
   try {
-    const uk = await find(`${words} countries:"en:united-kingdom"`).catch(() => [])
-    const hits = uk.length ? uk : await find(words)
+    const uk = toHits(await find(' countries:"en:united-kingdom"').catch(() => []))
+    if (uk.length >= 10) return uk
+    const all = await find('').catch(() => [])
+    const seen = new Set(uk.map(h => h.code))
+    const hits = [...uk, ...toHits(all).filter(h => !seen.has(h.code))]
     if (hits.length) return hits
   } catch { /* fall through */ }
-  return toHits((await getJson(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(words)}&search_simple=1&action=process&json=1&page_size=25&fields=${f}`)).data?.products ?? [])
+  const words = query.replace(/[^\p{L}\p{N}\s%&'-]/gu, ' ').trim()
+  return toHits((await getJson(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(words)}&search_simple=1&action=process&json=1&page_size=30&fields=${f}`)).data?.products ?? [])
 }

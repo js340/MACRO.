@@ -52,12 +52,19 @@ export function AddFood({ day, onClose, onAdded }: { day: string; onClose: () =>
     onAdded(`${food.name} added`)
   }
 
-  const online = async () => {
-    const mine = { q, state: 'loading' as const, hits: [] }
+  const online = async (text = q) => {
+    const mine = { q: text, state: 'loading' as const, hits: [] }
     setBrands(mine)
-    const done = await searchBrands(q).then(hits => ({ q, state: 'done' as const, hits }), () => ({ q, state: 'failed' as const, hits: [] }))
+    const done = await searchBrands(text).then(hits => ({ q: text, state: 'done' as const, hits }), () => ({ q: text, state: 'failed' as const, hits: [] }))
     setBrands(now => (now === mine ? done : now))
   }
+
+  /** Search online once typing pauses. */
+  useEffect(() => {
+    if (q.length < 2 || brands?.q === q) return
+    const t = setTimeout(() => void online(q), 600)
+    return () => clearTimeout(t)
+  }, [q])
 
   switch (step.at) {
     case 'scan': return <Suspense fallback={<Screen title="Scan barcode" onClose={back}><p>Loading scanner…</p></Screen>}><ScanView onCode={byCode} onClose={back} /></Suspense>
@@ -86,7 +93,7 @@ export function AddFood({ day, onClose, onAdded }: { day: string; onClose: () =>
   return (
     <Screen title={day === today() ? 'Add food' : `Add to ${friendly(day)}`} onClose={onClose}>
       <button className="primary wide" onClick={() => setStep({ at: 'scan' })}><ScanBarcode />Scan barcode</button>
-      <form className="search" role="search" onSubmit={e => { e.preventDefault(); if (q.length > 1) void online(); (document.activeElement as HTMLElement)?.blur() }}>
+      <form className="search" role="search" onSubmit={e => { e.preventDefault(); if (q.length > 1 && brands?.q !== q) void online(); (document.activeElement as HTMLElement)?.blur() }}>
         <Search /><input type="search" enterKeyHint="search" aria-label="Search foods" placeholder="Search, e.g. banana" autoComplete="off" autoCorrect="off" value={query} onChange={e => setQuery(e.target.value)} />
       </form>
       {mine.length > 0 && <section><h2>{q.length < 2 ? 'Recent' : 'Your foods'}</h2><ul className="rows">{mine.map(row)}</ul></section>}
@@ -95,11 +102,10 @@ export function AddFood({ day, onClose, onAdded }: { day: string; onClose: () =>
       {q.length >= 2 && <>
         {basics.length > 0 && <section><h2>Basic foods</h2><ul className="rows">{basics.filter(f => !ids.has(f.id)).map(row)}</ul></section>}
         <section><h2>Branded foods</h2>
-          {brands?.q !== q ? <button className="wide" onClick={online}>Search brands for “{q}”</button>
-            : brands.state === 'loading' ? <p role="status">Searching…</p>
-            : brands.state === 'failed' ? <><p>Brand search isn’t responding. Scan the barcode, or try again.</p><button className="wide" onClick={online}>Try again</button></>
+          {brands?.q !== q || brands.state === 'loading' ? <p role="status">Searching…</p>
+            : brands.state === 'failed' ? <><p>Brand search isn’t responding. Scan the barcode, or try again.</p><button className="wide" onClick={() => online()}>Try again</button></>
             : brands.hits.length === 0 ? <p>No branded foods found for “{q}”.</p>
-            : <ul className="rows">{brands.hits.map(h => <li key={h.code}><button onClick={() => byCode(h.code)}><span className="what"><b>{h.name}</b>{h.brand && <small>{h.brand}</small>}</span><span className="kcal">{h.kcal === null ? '' : <>{fmt(h.kcal)}<small> kcal/100 g</small></>}</span></button></li>)}</ul>}
+            : <ul className="rows">{brands.hits.map(h => <li key={h.code}><button onClick={() => byCode(h.code)}><span className="what"><b>{h.name}</b>{h.brand && <small>{h.brand}</small>}</span><span className="kcal">{fmt(h.kcal)}<small> kcal/{h.per}</small></span></button></li>)}</ul>}
         </section>
       </>}
       <button className="wide" onClick={() => setStep({ at: 'form', from: q ? { name: q } : undefined })}>Create a food</button>
