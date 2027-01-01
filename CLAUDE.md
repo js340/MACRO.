@@ -33,7 +33,8 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - **Missing nutrients** are `null`, never 0, and the app says when a total is incomplete.
 - **Import** (`src/lib/importer.ts`, `macrofactor.ts`): MacroFactor `.xlsx` or an app backup. Importing twice must not create duplicates. MacroFactor lists recipes as weighing 100 g, which is wrong, so the recipe sheet wins.
 - **Colours**: blue (`--accent`) for everything except macros: protein red (`--p`), carbs green (`--c`), fat yellow (`--f`). There's no colour picker. Over-target bars keep their colour and get stripes.
-- **Food log look**: based on the user's MacroFactor screenshot: big date, week strip with calorie rings (swipe sideways to change week, a dot under today), one row of macro totals, then a timeline of "12:00" pills with + buttons. Tapping an hour's pill opens copy and remove.
+- **Food log look**: based on the user's MacroFactor screenshot: big date, week strip with calorie rings (swipe sideways to change week, a dot under today), one row of macro totals, then a timeline of "12:00" pills with + buttons. Tapping an hour's pill selects its foods.
+- **Selecting foods**: tap a food's icon or press and hold the food; after that, taps add or remove foods. A bar at the bottom offers Copy to today (same hours), Copy to…, Move to… (a day, and the same hours or one hour) and Delete. "Select all" picks the whole day. Imported day totals can't be picked.
 - **Units**: food is in g and drinks in ml. Basic drinks and oils are converted with a density in `basics.ts`; Open Food Facts products count as drinks from their per-100 ml data or pack size. A new amount starts in g or ml, at the usual portion's size.
 - **Less text**: the user wants no filler hints on the main screens, just the numbers.
 - **Layout**: the page scrolls inside `.pane` and the tab bar sits below it, so the bar can't move. Don't go back to a fixed tab bar. `#root` is pinned with `inset:0`, not `100vh`, which was taller than the screen on the user's iPhone and cut off the tab labels.
@@ -44,6 +45,7 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - Brand search by name
 - Saving a backup through the share sheet
 - Swiping the week strip, and the tab labels no longer being cut off
+- Press and hold to select a food
 
 ## Preferences
 - Keep replies short and to the point, and don't overengineer.

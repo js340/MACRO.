@@ -1,12 +1,12 @@
-import { useRef, useState } from 'react'
-import { CalendarDays, ChefHat, ChevronLeft, ChevronRight, Copy, Flame, Plus, Utensils, Zap } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { CalendarCheck, CalendarDays, CheckCheck, ChefHat, ChevronLeft, ChevronRight, Circle, CircleCheck, Copy, Flame, MoveRight, Plus, Trash2, Utensils, Zap } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, HOURS, type Entry, type Settings } from '../lib/db'
 import { targetsOf } from '../lib/check'
 import { addDays, friendly, label } from '../lib/dates'
 import { hourLabel, hourOf, hoursFor } from '../lib/hours'
 import { fmt, NAMES, total } from '../lib/nutrition'
-import { Bar, GearButton, Screen } from './bits'
+import { Bar, Choice, GearButton, Screen } from './bits'
 import { AddFood } from './AddFood'
 import { Portion } from './Portion'
 import { QuickAdd } from './QuickAdd'
@@ -114,7 +114,8 @@ export function FoodPage({ day, today, setDay, settings, say, onSettings }: { on
   const entries = useLiveQuery(() => db.entries.where('date').equals(day).sortBy('at'), [day])
   const [adding, setAdding] = useState<number | null>(null)
   const [editing, setEditing] = useState<Entry | null>(null)
-  const [meal, setMeal] = useState<{ hour: number | null; list: Entry[]; whole: boolean } | null>(null)
+  const [picked, setPicked] = useState<Set<number>>(new Set())
+  const [send, setSend] = useState<'copy' | 'move' | null>(null)
   const list = entries ?? []
   const history = list.length > 0 && list.every(e => e.imported)
   const [start, end] = HOURS(settings)
@@ -124,15 +125,49 @@ export function FoodPage({ day, today, setDay, settings, say, onSettings }: { on
   const last = addDays(today, AHEAD)
   const nowHour = day === today ? new Date().getHours() : -1
 
+  // Picking foods: tap a food's icon, or press and hold the food. Then taps add or remove foods.
+  useEffect(() => setPicked(new Set()), [day])
+  const chosen = own.filter(e => picked.has(e.id!))
+  const picking = chosen.length > 0
+  const toggle = (items: Entry[], on = !items.every(e => picked.has(e.id!))) => {
+    const next = new Set(picked)
+    for (const e of items) on ? next.add(e.id!) : next.delete(e.id!)
+    setPicked(next)
+  }
+  const hold = useRef({ timer: 0, x: 0, y: 0, held: false })
+  const press = (e: Entry) => ({
+    onPointerDown: (ev: React.PointerEvent) => {
+      const h = hold.current
+      Object.assign(h, { x: ev.clientX, y: ev.clientY, held: false })
+      clearTimeout(h.timer)
+      h.timer = window.setTimeout(() => { h.held = true; toggle([e], true) }, 450)
+    },
+    onPointerMove: (ev: React.PointerEvent) => { if (Math.hypot(ev.clientX - hold.current.x, ev.clientY - hold.current.y) > 8) clearTimeout(hold.current.timer) },
+    onPointerUp: () => clearTimeout(hold.current.timer), onPointerCancel: () => clearTimeout(hold.current.timer),
+    onContextMenu: (ev: React.MouseEvent) => ev.preventDefault(),
+    onClick: () => { if (hold.current.held) hold.current.held = false; else if (picking) toggle([e]); else setEditing(e) },
+  })
+  const copyHere = async (to: string) => {
+    await sendFoods(chosen, to, null, false)
+    say(`${many(chosen.length)} copied to ${dayName(to)}`); setPicked(new Set())
+  }
+  const remove = async () => {
+    if (!confirm(`Delete ${many(chosen.length)}?`)) return
+    await db.entries.bulkDelete(chosen.map(e => e.id!))
+    say(`${many(chosen.length)} deleted`); setPicked(new Set())
+  }
+
   const card = (e: Entry) => {
     const Icon = iconFor(e)
     return (
-      <li key={e.id}><button className="fcard" onClick={() => setEditing(e)}>
-        <span className="ficon"><Icon /></span>
+      <li key={e.id}><div className={'fcard' + (picked.has(e.id!) ? ' on' : '')}>
+        {e.imported ? <span className="fsel"><Icon /></span>
+          : <button className="fsel" aria-label={`Select ${e.name}`} aria-pressed={picked.has(e.id!)} onClick={() => toggle([e])}>{picked.has(e.id!) ? <CircleCheck /> : picking ? <Circle /> : <Icon />}</button>}
+        <button className="fmain" {...(e.imported ? { onClick: () => setEditing(e) } : press(e))}>
         <span className="what"><b>{e.name}{e.brand && <span className="by"> by {e.brand}</span>}</b>
           <small><i className="tp">{g0(e.n.protein)}P</i> <i className="tc">{g0(e.n.carbs)}C</i> <i className="tf">{g0(e.n.fat)}F</i> · {e.imported ? (e.partial ? 'imported, partly logged' : 'imported day total') : amountText(e)}</small></span>
         <span className="fk">{fmt(e.n.kcal)}<Flame aria-label="kcal" /></span>
-      </button></li>
+      </button></div></li>
     )
   }
   const slot = (h: number | null, items: Entry[]) => {
@@ -142,7 +177,7 @@ export function FoodPage({ day, today, setDay, settings, say, onSettings }: { on
     return (
       <section className={'tslot' + (items.length ? '' : ' none')} key={h ?? 'none'} aria-label={name}>
         <div className="thead">
-          {items.length ? <button className="tpill" aria-label={`Copy or remove ${name} foods`} onClick={() => setMeal({ hour: h, list: items, whole: false })}>{pill}</button> : <span className="tpill">{pill}</span>}
+          {items.some(e => !e.imported) ? <button className="tpill" aria-label={`Select ${name} foods`} onClick={() => toggle(items.filter(e => !e.imported))}>{pill}</button> : <span className="tpill">{pill}</span>}
           {h !== null && <button className="tplus" aria-label={`Add food at ${name}`} onClick={() => setAdding(h)}><Plus /></button>}
           {items.length > 0 && <span className="badges">
             <span>{fmt(t.kcal)}<i className="bk"><Flame /></i></span><span>{Math.round(t.protein)}<i className="bp">P</i></span><span>{Math.round(t.carbs)}<i className="bc">C</i></span><span>{Math.round(t.fat)}<i className="bf">F</i></span>
@@ -174,11 +209,21 @@ export function FoodPage({ day, today, setDay, settings, say, onSettings }: { on
         {untimed.length > 0 && slot(null, untimed)}
         {hours.map(h => slot(h, list.filter(e => hourOf(e) === h)))}
       </div>
-      {own.length > 0 && <button className="wide quiet" onClick={() => setMeal({ hour: null, list: own, whole: true })}><Copy />Copy this day</button>}
+      {own.length > 0 && !picking && <button className="wide quiet" onClick={() => toggle(own, true)}><CheckCheck />Select all</button>}
+      {picking && <div className="selbar" role="region" aria-label="Selected foods">
+        <div className="selhead"><b>{many(chosen.length)} selected</b><span className="dim">{fmt(total(chosen.map(e => e.n)).sum.kcal)} kcal</span><button className="plain" onClick={() => setPicked(new Set())}>Cancel</button></div>
+        <div className="selacts">
+          {day !== today && <button onClick={() => copyHere(today)}><CalendarCheck />Copy to today</button>}
+          <button onClick={() => setSend('copy')}><Copy />Copy to…</button>
+          <button onClick={() => setSend('move')}><MoveRight />Move to…</button>
+          <button className="del" onClick={remove}><Trash2 />Delete</button>
+        </div>
+      </div>}
 
       {adding !== null && <AddFood day={day} hour={adding} onClose={() => setAdding(null)} onAdded={t => { setAdding(null); say(t) }} />}
       {editing && <EditEntry entry={editing} settings={settings} onClose={() => setEditing(null)} say={say} />}
-      {meal && <MealMenu day={day} today={today} settings={settings} {...meal} onClose={() => setMeal(null)} say={say} />}
+      {send && picking && <SendTo move={send === 'move'} list={chosen} day={day} today={today} settings={settings} onClose={() => setSend(null)}
+        done={t => { setSend(null); setPicked(new Set()); say(t) }} />}
     </>
   )
 }
@@ -192,36 +237,33 @@ export function HourPick({ value, onChange, settings }: { value: number; onChang
   )
 }
 
-/** Copy one hour's foods, or the whole day, to another day and time. Or remove them. */
-function MealMenu({ day, today, hour, list, whole, settings, onClose, say }: { day: string; today: string; hour: number | null; list: Entry[]; whole: boolean; settings: Settings; onClose: () => void; say: (t: string) => void }) {
-  const [to, setTo] = useState(day === today ? addDays(day, 1) : today)
-  const [h, setH] = useState(hour ?? HOURS(settings)[0])
-  const own = list.filter(e => !e.imported)
-  const many = (n: number) => `${n} item${n === 1 ? '' : 's'}`
-  const title = whole ? `All of ${dayName(day)}` : `${hour === null ? 'No time' : hourLabel(hour)}, ${dayName(day)}`
-  const copy = async () => {
-    const now = Date.now()
-    // Whole days keep their hours. Foods with no time go at the first hour.
-    await db.entries.bulkAdd(own.map(({ id: _, ...e }, i) => ({ ...e, date: to, at: now + i, hour: whole ? hourOf(e) ?? h : h })))
-    onClose(); say(`${many(own.length)} copied to ${dayName(to)}`)
-  }
-  const remove = async () => {
-    if (!confirm(`Remove ${many(list.length)}?`)) return
-    await db.entries.bulkDelete(list.map(e => e.id!))
-    onClose(); say('Removed')
+const many = (n: number) => `${n} food${n === 1 ? '' : 's'}`
+
+/** Copies or moves foods to a day: at the hours they were at, or all at one hour. */
+async function sendFoods(list: Entry[], to: string, hour: number | null, move: boolean) {
+  const at = (e: Entry) => hour ?? hourOf(e) ?? undefined
+  if (move) await db.transaction('rw', db.entries, () => Promise.all(list.map(e => db.entries.update(e.id!, { date: to, hour: at(e) }))))
+  else { const now = Date.now(); await db.entries.bulkAdd(list.map(({ id: _, ...e }, i) => ({ ...e, date: to, hour: at(e), at: now + i }))) }
+}
+
+function SendTo({ move, list, day, today, settings, onClose, done }: { move: boolean; list: Entry[]; day: string; today: string; settings: Settings; onClose: () => void; done: (t: string) => void }) {
+  const [to, setTo] = useState(day === today ? addDays(today, 1) : today)
+  const [same, setSame] = useState(true)
+  const [h, setH] = useState(hourOf(list[0]) ?? HOURS(settings)[0])
+  const verb = move ? 'Move' : 'Copy'
+  const go = async () => {
+    await sendFoods(list, to, same ? null : h, move)
+    done(`${many(list.length)} ${move ? 'moved' : 'copied'} to ${dayName(to)}${same ? '' : ` at ${hourLabel(h)}`}`)
   }
   return (
-    <Screen title={title} onClose={onClose} closeLabel="Cancel">
-      <ul className="rows compact">{list.map(e => <li key={e.id}><span className="what"><b>{e.name}</b><small>{e.imported ? 'Imported day total' : amountText(e)}</small></span><span className="kcal">{fmt(e.n.kcal)}<small> kcal</small></span></li>)}</ul>
-      {own.length > 0 && <>
-        <h2>Copy to</h2>
-        <div className="grid">
-          <div className={'field' + (whole ? ' full' : '')}><label htmlFor="copy-day">Day</label><input id="copy-day" type="date" max={addDays(today, AHEAD)} value={to} onChange={e => e.target.value && setTo(e.target.value)} /></div>
-          {!whole && <HourPick value={h} onChange={setH} settings={settings} />}
-        </div>
-        <button className="primary wide" onClick={copy}><Copy />Copy {many(own.length)}</button>
-      </>}
-      {!whole && <button className="wide danger" onClick={remove}>Remove {list.length === 1 ? 'it' : `all ${list.length}`}</button>}
+    <Screen title={`${verb} ${many(list.length)}`} onClose={onClose} closeLabel="Cancel">
+      <ul className="rows compact">{list.map(e => <li key={e.id}><span className="what"><b>{e.name}</b><small>{hourOf(e) === null ? '' : hourLabel(hourOf(e)!) + ' · '}{amountText(e)}</small></span><span className="kcal">{fmt(e.n.kcal)}<small> kcal</small></span></li>)}</ul>
+      <div className="grid">
+        <div className="field full"><label htmlFor="send-day">Day</label><input id="send-day" type="date" max={addDays(today, AHEAD)} value={to} onChange={e => e.target.value && e.target.value <= addDays(today, AHEAD) && setTo(e.target.value)} /></div>
+      </div>
+      <Choice label="Time" value={same ? 'same' : 'one'} onChange={v => setSame(v === 'same')} options={[['same', list.length === 1 ? 'Same time' : 'Same times'], ['one', 'Pick a time']]} />
+      {!same && <div className="grid"><HourPick value={h} onChange={setH} settings={settings} /></div>}
+      <button className="primary wide" disabled={move && same && to === day} onClick={go}>{move ? <MoveRight /> : <Copy />}{verb} to {dayName(to)}</button>
     </Screen>
   )
 }
