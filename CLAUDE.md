@@ -11,7 +11,7 @@ A personal food, calorie and weight tracker that replaces MacroFactor. One user,
 - `node scripts/data-check.mjs [url]`: exports a backup from the app and imports it on a fresh phone, checks nothing is lost or doubled, and imports a made-up MacroFactor .xlsx twice. Run it after any change to backups, import or the tables.
 
 ## Stack
-React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server and no login. Hosted on Cloudflare Pages by uploading `dist/` to the same project.
+React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server and no login. Hosted as the Cloudflare Worker `macro`, linked to this GitHub repo: every push to `main` builds and goes live (`wrangler.jsonc` runs `npm run build` and serves `dist/`). Its result shows as a "Workers Builds: macro" check on the commit. Builds of other branches only upload a test version and currently fail; that doesn't affect the live app.
 
 ## Rules that matter
 - **Never change the web address or the database name (`macro-tracker`).** The phone ties all data to them.
