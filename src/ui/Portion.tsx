@@ -1,12 +1,13 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { fmt, grams as g, KEYS, NAMES, num, scale, looksWrong, type Food } from '../lib/nutrition'
 import { Choice, Screen } from './bits'
 
 export interface Picked { amount: number; portion: string; grams: number; n: ReturnType<typeof scale> }
 
-export function Portion({ food, start, action, onSubmit, onClose, onDelete, onEdit }: {
+export function Portion({ food, start, action, onSubmit, onClose, onDelete, onEdit, extra, title }: {
   food: Food; start?: { amount: number; portion: string }; action: string
   onSubmit: (p: Picked) => void | Promise<void>; onClose: () => void; onDelete?: () => void; onEdit?: () => void
+  extra?: ReactNode; title?: string
 }) {
   const units = [...(food.servingOnly ? [] : [{ label: food.unit as string, grams: 1 }]), ...food.portions]
   const initial = start && units.some(u => u.label === start.portion) ? start : food.portions[0] ? { amount: 1, portion: food.portions[0].label } : { amount: 100, portion: food.unit as string }
@@ -30,11 +31,11 @@ export function Portion({ food, start, action, onSubmit, onClose, onDelete, onEd
   const submit = async () => {
     if (!ok || busy) return
     setBusy(true)
-    await onSubmit({ amount: amount!, portion: unit.label, grams: total, n })
+    try { await onSubmit({ amount: amount!, portion: unit.label, grams: total, n }) } finally { setBusy(false) }
   }
 
   return (
-    <Screen title={onDelete ? 'Edit food' : 'How much?'} onClose={onClose} closeLabel="Cancel">
+    <Screen title={title ?? (onDelete ? 'Edit food' : 'How much?')} onClose={onClose} closeLabel="Cancel">
       <h2 className="foodname">{food.name}</h2>
       {food.brand && <p className="sub">{food.brand}</p>}
       {!food.servingOnly && !onDelete && looksWrong(food.per100) && <p className="warn">These numbers look off. Check them against the package.</p>}
@@ -46,6 +47,7 @@ export function Portion({ food, start, action, onSubmit, onClose, onDelete, onEd
           <input id={id} className="amount" inputMode="decimal" autoComplete="off" value={text} onChange={e => setText(e.target.value)} onFocus={e => e.target.select()} aria-invalid={!ok} />
           {!ok && text !== '' && <p className="error">Enter an amount above 0{total > 10000 ? ' and under 10 kg' : ''}.</p>}
         </div>
+        {extra}
         <table className="label">
           <thead><tr><th>Nutrition</th><th>This amount</th><th>{food.servingOnly ? (unit.label === 'whole recipe' ? 'Whole recipe' : 'Per serving') : `Per 100 ${food.unit}`}</th></tr></thead>
           <tbody>{KEYS.map(k => <tr key={k} className={k}><th>{NAMES[k]}</th><td>{k === 'kcal' ? fmt(n.kcal) : g(n[k])}</td><td>{k === 'kcal' ? fmt(food.per100.kcal) : g(food.per100[k])}</td></tr>)}</tbody>

@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Download } from 'lucide-react'
-import { db, LB, signedRate, toKg, toUnit, type Settings } from '../lib/db'
+import { db, HOURS, LB, signedRate, toKg, toUnit, type Settings } from '../lib/db'
 import { backupJson, dailyCsv, foodCsv, saveFile } from '../lib/backup'
 import { ACCENTS, LOOKS } from '../lib/theme'
 import { estimateBurn, FLOOR, targetFor } from '../lib/energy'
-import { dailyKcal } from '../lib/check'
+import { applyGoal, dailyKcal, targetOf, trendOn } from '../lib/check'
+import { planFor, weeksAt } from '../lib/goal'
+import { DIETS, macroTargets } from '../lib/macros'
+import { trendLine } from '../lib/trend'
+import { hourLabel } from '../lib/hours'
 import { addDays, dayNum, label } from '../lib/dates'
 import { fmt, num } from '../lib/nutrition'
 import { Choice, NumField, Screen } from './bits'
@@ -24,7 +28,6 @@ const rates = (s: Settings): [number, string][] => {
 
 export function GoalFields({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void }) {
   return (<>
-    <h2>Goal</h2>
     <Choice label="Goal" value={s.goal} options={GOALS} onChange={goal => set({ goal, rate: goal === 'maintain' ? s.rate : snap(goal === s.goal ? s.rate : goal === 'lose' ? 0.5 : 0.25, goal, s.units) })} />
     {s.goal !== 'maintain' && <><p className="hint">How fast, in {s.units} per week</p><Choice label="Speed per week" value={rates(s).map(r => r[0]).reduce((a, b) => (Math.abs(b - s.rate) < Math.abs(a - s.rate) ? b : a))} options={rates(s)} onChange={rate => set({ rate })} /></>}
   </>)
@@ -40,13 +43,48 @@ function ThemePicker({ s, set }: { s: Settings; set: (p: Partial<Settings>) => v
   </>)
 }
 
+/** Goal weight by a date. The weekly speed follows from it and is re-worked at each check-in. */
+function GoalByDate({ s, today }: { s: Settings; today: string }) {
+  const weights = useLiveQuery(() => db.weights.toArray(), [])
+  const now = weights ? trendOn(trendLine(weights), today) : null
+  const u = s.units
+  const change = async (p: Partial<Settings>) => {
+    await db.settings.update('main', { ...p, ...(p.goalKg !== undefined && now !== null ? { goalStartKg: now } : {}) })
+    await applyGoal(today)
+  }
+  if (now === null) return <p className="hint">Add a weigh-in first, so the app knows where you’re starting from.</p>
+  const plan = s.goalKg && s.goalDate ? planFor(s.goalKg, s.goalDate, now, today) : null
+  return (<>
+    <div className="grid">
+      <NumField label="Goal weight" value={toUnit(s.goalKg ?? now, u)} dp={1} unit={u} min={toUnit(25, u)} max={toUnit(350, u)} onSave={v => void change({ goalKg: toKg(v, u) })} />
+      <div className="field"><label htmlFor="g-date">By</label><input id="g-date" type="date" min={addDays(today, 7)} value={s.goalDate ?? ''} onChange={e => e.target.value > today && void change({ goalDate: e.target.value })} /></div>
+    </div>
+    {!s.goalKg && <p className="hint">Enter the weight you’re aiming for.</p>}
+    {plan && <p className="preview">{plan.reached ? 'You’re at your goal weight, so the app will hold you steady.'
+      : plan.passed ? 'That date has passed. Pick a new one.'
+      : s.goal === 'maintain' ? 'Holding steady until the next check-in.'
+      : <>{s.goal === 'lose' ? 'Lose' : 'Gain'} <b>{fmt(toUnit(s.rate, u), 2)} {u}</b> a week, from {toUnit(now, u).toFixed(1)} {u} now</>}</p>}
+    {plan?.capped && <p className="warn">That’s faster than is safe ({plan.goal === 'lose' ? '1%' : '0.5%'} of your weight a week), so the app will use {fmt(toUnit(plan.rate, u), 2)} {u} a week. You’d get there around {label(addDays(today, Math.ceil(weeksAt(s.goalKg!, now, plan.rate) * 7)), { day: 'numeric', month: 'short', year: 'numeric' })}.</p>}
+    <p className="hint">Each weekly check-in works out the speed still needed to hit the date, and moves your calories to match.</p>
+  </>)
+}
+
 export function SettingsScreen({ s, today, say, onClose }: { s: Settings; today: string; say: (t: string) => void; onClose: () => void }) {
   const set = (p: Partial<Settings>) => { void db.settings.update('main', p) }
   const auto = targetFor(s.burn, signedRate(s))
   const progress = useLiveQuery(async () => estimateBurn(await db.weights.toArray(), await dailyKcal(), s.burn, s.since, today), [s.burn, s.since, today])
   const due = addDays(s.checked, 7)
+  const byDate = !!s.goalDate
+  const macros = macroTargets(targetOf(s), s.protein, s.diet)
+  const [start, end] = HOURS(s)
+  const hours = Array.from({ length: 24 }, (_, h) => h)
   return (<Screen title="Settings" onClose={onClose}>
-    <section className="group"><GoalFields s={s} set={set} /></section>
+    <section className="group">
+      <h2>Goal</h2>
+      <Choice label="Plan by" value={byDate ? 'date' : 'speed'} options={[['date', 'Goal weight by a date'], ['speed', 'Steady speed']]}
+        onChange={v => v === 'speed' ? set({ goalKg: undefined, goalDate: undefined, goalStartKg: undefined }) : set({ goalDate: addDays(today, 84) })} />
+      {byDate ? <GoalByDate s={s} today={today} /> : <GoalFields s={s} set={set} />}
+    </section>
 
     <section className="group">
       <h2>Daily calories</h2>
@@ -54,10 +92,26 @@ export function SettingsScreen({ s, today, say, onClose }: { s: Settings; today:
       {s.mode === 'fixed' ? <NumField label="Calories per day" value={s.fixedKcal} unit="kcal" min={800} max={8000} onSave={v => set({ fixedKcal: Math.round(v) })} /> : <>
         <p className="big small"><b>{fmt(auto.kcal)}</b> kcal a day</p>
         {auto.floored && <p className="warn">Your goal works out lower than {fmt(FLOOR)} kcal, so the app stops there. A slower goal would fit better.</p>}
-        <NumField label="Calories you burn a day" value={s.burn} unit="kcal" min={1000} max={7000} onSave={v => set({ burn: Math.round(v), since: today, checked: today })} hint="Updated weekly from your food and weight. Only change it to start over." />
-        {progress && <p className="hint">{progress.ready ? (dayNum(today) >= dayNum(due) ? 'Checking now.' : `Next check ${label(due)}.`) : `To adjust, the app needs ${progress.need}.`}</p>}
+        <NumField label="Calories you burn a day" value={s.burn} unit="kcal" min={1000} max={7000} onSave={v => set({ burn: Math.round(v), since: today, checked: today })} hint="Updated at each weekly check-in from your food and weight. Only change it to start over." />
+        {progress && <p className="hint">{progress.ready ? (dayNum(today) >= dayNum(due) ? 'Checking now.' : `Next check-in ${label(due)}.`) : `To adjust, the app needs ${progress.need}.`}</p>}
       </>}
+    </section>
+
+    <section className="group">
+      <h2>Macros</h2>
       <NumField label="Protein goal per day" value={s.protein} unit="g" min={20} max={500} onSave={v => set({ protein: Math.round(v) })} />
+      <p className="hint">Carbs and fat share the calories left after protein.</p>
+      <Choice wrap label="Diet style" value={s.diet ?? 'balanced'} options={DIETS} onChange={diet => set({ diet })} />
+      <p className="preview">Carbs <b>{fmt(macros.carbs)} g</b> · Fat <b>{fmt(macros.fat)} g</b></p>
+    </section>
+
+    <section className="group">
+      <h2>Food log hours</h2>
+      <p className="hint">The hours shown in your food log, each with its own + to add food.</p>
+      <div className="grid">
+        <div className="field"><label htmlFor="h-from">From</label><select id="h-from" value={start} onChange={e => set({ startHour: Number(e.target.value), endHour: Math.max(end, Number(e.target.value)) })}>{hours.map(h => <option key={h} value={h}>{hourLabel(h)}</option>)}</select></div>
+        <div className="field"><label htmlFor="h-to">To</label><select id="h-to" value={end} onChange={e => set({ endHour: Number(e.target.value), startHour: Math.min(start, Number(e.target.value)) })}>{hours.map(h => <option key={h} value={h}>{hourLabel(h)}</option>)}</select></div>
+      </div>
     </section>
 
     <section className="group"><ThemePicker s={s} set={set} /></section>
@@ -114,7 +168,9 @@ export function Setup({ s, today, say }: { s: Settings; today: string; say: (t: 
         <h2>Weight</h2>
         <Choice label="Weight units" value={d.units} options={[['kg', 'kg'], ['lb', 'lb']]} onChange={units => set({ units, rate: d.goal === 'maintain' ? d.rate : snap(d.rate, d.goal, units) })} />
         {box('s-w', 'Your weight today', d.units, kgText, setKg)}
+        <h2>Goal</h2>
         <GoalFields s={d} set={set} />
+        <p className="hint">You can set a goal weight and date later, in Settings.</p>
         <h2>Calories</h2>
         {box('s-b', 'Calories you burn a day', 'kcal', burn, setBurn, 'MacroFactor calls this your expenditure. Copy it from there for the best start.')}
         {guess && <button type="button" className="plain left" onClick={() => setBurn(String(guess))}>I don’t know it, use a rough {fmt(guess)}</button>}

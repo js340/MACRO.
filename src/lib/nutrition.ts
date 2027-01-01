@@ -8,12 +8,15 @@ export type Key = (typeof KEYS)[number]
 export const NAMES: Record<Key, string> = { kcal: 'Calories', protein: 'Protein', fat: 'Fat', carbs: 'Carbs', sugar: 'Sugar', fiber: 'Fibre' }
 
 export interface Portion { label: string; grams: number }
+export interface Ingredient { foodId: string; name: string; brand: string; amount: number; portion: string; grams: number; n: Nutrients }
 export interface Food {
   id: string; name: string; brand: string; barcode?: string
   per100: Nutrients
   unit: 'g' | 'ml'
   portions: Portion[]
-  source: 'off' | 'basic' | 'custom'
+  source: 'off' | 'basic' | 'custom' | 'recipe'
+  /** Recipes made in the app keep what went into them, so they can be changed later. */
+  ingredients?: Ingredient[]; servings?: number
   /** True when only per-serving values exist, so grams can't be offered. */
   servingOnly?: boolean
   edited?: boolean

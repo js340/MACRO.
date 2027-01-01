@@ -7,7 +7,7 @@ A personal food, calorie and weight tracker that replaces MacroFactor. One user,
 - `npm test`: trend, calorie and import maths (needs a Node version that supports `--experimental-strip-types`; built with Node 22)
 - `npm run build`: type check, then build to `dist/`
 
-There are no browser tests in the repo yet. Screens were checked with a Playwright script that depended on local files, so rebuild that with made-up data before any big UI change.
+- `node scripts/screens.mjs [url] [folder]`: imports a made-up backup through the app and screenshots every main screen. Run `npx vite preview --port 4173` first. Run it before and after any big UI change.
 
 ## Stack
 React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server and no login. Hosted on Cloudflare Pages by uploading `dist/` to the same project.
@@ -20,7 +20,12 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 
 ## How things work
 - **Weight trend** (`src/lib/trend.ts`): weighted straight-line fit around each day, with steep slopes damped until there's enough data.
-- **Calorie target** (`src/lib/energy.ts`, `check.ts`): burn = average eaten minus weight change x 7700 kcal/kg. Checked weekly, needs 10 logged days and 5 weigh-ins, moves at most 200 kcal per check, and never auto-sets below 1,500. Partly logged days are ignored.
+- **Calorie target** (`src/lib/energy.ts`, `check.ts`): burn = average eaten minus weight change x 7700 kcal/kg. Checked weekly, needs 10 logged days and 5 weigh-ins, moves at most 200 kcal per check, and never auto-sets below 1,500. Partly logged days are ignored. Each check is saved in the `checkins` table (Dexie version 2) for the check-in report.
+- **Burn chart** (`burnSeries`): the same measurement for each past day, with an 80% range. Its latest value is what the weekly check moves the target towards.
+- **Goal by date** (`src/lib/goal.ts`): with `goalKg` and `goalDate`, each check re-works the weekly speed from the trend weight, capped at 1% of body weight a week for loss and 0.5% for gain. The speed in use is always `goal` and `rate` in settings.
+- **Macros** (`src/lib/macros.ts`): protein is set; carbs and fat split the calories left by diet style.
+- **Food log hours**: entries have an optional `hour`, set by the + that was tapped. Older entries go by when they were added; imported day totals have none. Hours come from `startHour`/`endHour` in settings. Food can be logged up to 60 days ahead; weigh-ins can't.
+- **Quick add** entries have `quick: true` and `foodId: 'quick'`. **Recipes** are foods with `source: 'recipe'` that keep their `ingredients` and `servings`.
 - **Barcodes** (`src/lib/scanner.ts`): iPhone Safari has no built-in reader, so this uses `barcode-detector`, bundled in `src/reader-wasm.ts`. It alternates plain and sharpened frames and needs two matching reads.
 - **Food lookup** (`src/lib/off.ts`): foods saved on the phone first, then Open Food Facts. Brand search tries UK products first.
 - **Basic foods** (`src/foods.json`): generated from `scripts/basics.txt`; don't edit the JSON by hand. Carbs exclude fibre, like UK labels. Keep the credits in Settings, the licences require them.
@@ -29,6 +34,7 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - **Layout**: the page scrolls inside `.pane` and the tab bar sits below it, so the bar can't move. Don't go back to a fixed tab bar.
 
 ## Not yet confirmed on a real iPhone
+- The v1.2 screens: dashboard weigh-in, hour-by-hour food log, charts, recipes
 - The tab bar staying put
 - Brand search by name
 - Saving a backup through the share sheet
@@ -40,4 +46,5 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 
 ## Ideas for later
 - Import individual foods from MacroFactor's Granular Export, if it includes the food log
+- Morning weigh-in reminders (would need a push server)
 - More visual polish

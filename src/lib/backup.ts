@@ -23,17 +23,18 @@ export async function dailyCsv() {
     ...days.map(d => { const list = entries.filter(e => e.date === d); const t = total(list.map(e => e.n)).sum; return [d, kg.get(d), ...KEYS.map(k => (list.length ? t[k] : null))] })])
 }
 export async function backupJson() {
-  const [foods, entries, weights, settings] = await Promise.all([db.foods.toArray(), db.entries.toArray(), db.weights.toArray(), db.settings.toArray()])
-  return JSON.stringify({ app: 'macro-tracker', version: 1, saved: new Date().toISOString(), foods, entries, weights, settings })
+  const [foods, entries, weights, settings, checkins] = await Promise.all([db.foods.toArray(), db.entries.toArray(), db.weights.toArray(), db.settings.toArray(), db.checkins.toArray()])
+  return JSON.stringify({ app: 'macro-tracker', version: 2, saved: new Date().toISOString(), foods, entries, weights, settings, checkins })
 }
 
-export interface Backup { foods: any[]; entries: any[]; weights: any[]; settings: any[]; saved: string }
+export interface Backup { foods: any[]; entries: any[]; weights: any[]; settings: any[]; checkins?: any[]; saved: string }
 export function parseBackup(raw: string): Backup {
   const d = JSON.parse(raw)
   const day = /^\d{4}-\d{2}-\d{2}$/
   if (d?.app !== 'macro-tracker' || ![d.foods, d.entries, d.weights, d.settings].every(Array.isArray)) throw new Error('not a backup')
   if (!d.entries.every((e: any) => day.test(e.date) && typeof e.n?.kcal === 'number') || !d.weights.every((w: any) => day.test(w.date) && typeof w.kg === 'number') || !d.foods.every((f: any) => typeof f.id === 'string' && f.per100)) throw new Error('damaged')
-  return d
+  // Backups from before weekly check-ins were kept don't have them.
+  return { ...d, checkins: Array.isArray(d.checkins) ? d.checkins.filter((c: any) => day.test(c?.date)) : [] }
 }
 /** The share sheet is the reliable way to save a file from an iPhone home screen app. */
 export async function saveFile(name: string, text: string, type: string) {

@@ -1,23 +1,24 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { TrendingDown, Utensils } from 'lucide-react'
+import { LayoutDashboard, TrendingDown, Utensils } from 'lucide-react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { db, defaults, signedRate } from './lib/db'
-import { targetFor } from './lib/energy'
+import { db, defaults } from './lib/db'
 import { weeklyCheck } from './lib/check'
 import { useToday } from './ui/bits'
 import { FoodPage } from './ui/Food'
-import { WeightPage } from './ui/Weight'
+import { ProgressPage } from './ui/Progress'
+import { Dashboard } from './ui/Dashboard'
 import { SettingsScreen, Setup } from './ui/Settings'
 import { applyTheme } from './lib/theme'
 import './style.css'
 
-const TABS = [['Food', Utensils], ['Weight', TrendingDown]] as const
+const TABS = [['Dashboard', LayoutDashboard], ['Food', Utensils], ['Progress', TrendingDown]] as const
+type Tab = (typeof TABS)[number][0]
 
 function App() {
   const today = useToday()
-  const [tab, setTab] = useState<'Food' | 'Weight'>('Food')
+  const [tab, setTab] = useState<Tab>('Dashboard')
   const [settings, setSettings] = useState(false)
   const openSettings = useCallback(() => setSettings(true), [])
   const closeSettings = useCallback(() => setSettings(false), [])
@@ -39,12 +40,12 @@ function App() {
   if (!stored) return null
   const note = toast && <div className="toast" role="status">{toast}</div>
   if (!done) return <><Setup s={stored} today={today} say={say} />{note}</>
-  const target = stored.mode === 'fixed' ? stored.fixedKcal : targetFor(stored.burn, signedRate(stored)).kcal
   return (<>
     <main className="pane" ref={pane}><div className="page">
       {update && <div className="notice"><p>A new version is ready.</p><button className="plain" onClick={() => updateServiceWorker(true)}>Update</button></div>}
-      {tab === 'Food' && <FoodPage day={day ?? today} today={today} setDay={d => setDay(d === today ? null : d)} settings={stored} target={target} say={say} onSettings={openSettings} />}
-      {tab === 'Weight' && <WeightPage today={today} settings={stored} say={say} onSettings={openSettings} />}
+      {tab === 'Dashboard' && <Dashboard today={today} settings={stored} say={say} onSettings={openSettings} go={t => { if (t === 'Food') setDay(null); setTab(t) }} />}
+      {tab === 'Food' && <FoodPage day={day ?? today} today={today} setDay={d => setDay(d === today ? null : d)} settings={stored} say={say} onSettings={openSettings} />}
+      {tab === 'Progress' && <ProgressPage today={today} settings={stored} say={say} onSettings={openSettings} />}
     </div></main>
     <nav className="tabs" aria-label="Pages">{TABS.map(([t, Icon]) => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}><Icon />{t}</button>)}</nav>
     {settings && <SettingsScreen s={stored} today={today} say={say} onClose={closeSettings} />}

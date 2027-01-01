@@ -1,20 +1,25 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ScanBarcode, Search } from 'lucide-react'
+import { ChefHat, ScanBarcode, Search, Zap } from 'lucide-react'
 import { db } from '../lib/db'
 import { lookup, searchBrands, type Hit } from '../lib/off'
 import { matches, searchBasics } from '../lib/basics'
 import { fmt, type Food } from '../lib/nutrition'
 import { friendly, today } from '../lib/dates'
+import { hourLabel } from '../lib/hours'
 import { Screen } from './bits'
 import { Portion, type Picked } from './Portion'
 import { FoodForm } from './FoodForm'
+import { QuickAdd } from './QuickAdd'
+import { RecipeBuilder } from './Recipe'
 const ScanView = lazy(() => import('./ScanView'))
 
 type Step = { at: 'list' } | { at: 'scan' } | { at: 'amount'; food: Food } | { at: 'form'; from?: Partial<Food>; barcode?: string }
   | { at: 'wait'; code: string } | { at: 'missing'; code: string; from?: Partial<Food> } | { at: 'error'; code: string }
+  | { at: 'quick' } | { at: 'recipe'; from?: Food }
 
-export function AddFood({ day, onClose, onAdded }: { day: string; onClose: () => void; onAdded: (text: string) => void }) {
+/** Find a food and log it at an hour. With onPick, the food and amount are handed back instead, for a recipe. */
+export function AddFood({ day, hour, onClose, onAdded, onPick }: { day: string; hour?: number; onClose: () => void; onAdded?: (text: string) => void; onPick?: (food: Food, p: Picked) => void }) {
   const [step, setStep] = useState<Step>({ at: 'list' })
   const [query, setQuery] = useState('')
   const [basics, setBasics] = useState<Food[]>([])
@@ -47,9 +52,14 @@ export function AddFood({ day, onClose, onAdded }: { day: string; onClose: () =>
   const add = async (food: Food, p: Picked) => {
     await db.transaction('rw', db.foods, db.entries, async () => {
       await db.foods.put({ ...food, lastUsed: Date.now(), lastAmount: p.amount, lastPortion: p.portion })
-      await db.entries.add({ date: day, at: Date.now(), foodId: food.id, name: food.name, brand: food.brand, ...p })
+      if (!onPick) await db.entries.add({ date: day, at: Date.now(), foodId: food.id, name: food.name, brand: food.brand, ...p, ...(hour === undefined ? {} : { hour }) })
     })
-    onAdded(`${food.name} added`)
+    if (onPick) onPick(food, p)
+    else onAdded?.(`${food.name} added${hour === undefined ? '' : ` at ${hourLabel(hour)}`}`)
+  }
+  const quick = async (q: { name: string; n: Food['per100'] }) => {
+    await db.entries.add({ date: day, at: Date.now(), foodId: 'quick', name: q.name, brand: '', amount: 1, portion: 'serving', grams: 0, n: q.n, quick: true, ...(hour === undefined ? {} : { hour }) })
+    onAdded?.(`${q.name} added`)
   }
 
   const online = async (text = q) => {
@@ -68,9 +78,13 @@ export function AddFood({ day, onClose, onAdded }: { day: string; onClose: () =>
 
   switch (step.at) {
     case 'scan': return <Suspense fallback={<Screen title="Scan barcode" onClose={back}><p>Loading scanner…</p></Screen>}><ScanView onCode={byCode} onClose={back} /></Suspense>
-    case 'amount': return <Portion food={step.food} action={`Add to ${friendly(day).toLowerCase() === 'today' ? 'today' : friendly(day)}`} onClose={back}
+    case 'amount': return <Portion food={step.food} action={onPick ? 'Add to recipe' : `Add${hour === undefined ? '' : ` at ${hourLabel(hour)}`}${day === today() ? '' : `, ${friendly(day)}`}`} onClose={back}
       start={step.food.lastAmount && step.food.lastPortion ? { amount: step.food.lastAmount, portion: step.food.lastPortion } : undefined}
-      onSubmit={p => add(step.food, p)} onEdit={() => setStep({ at: 'form', from: step.food })} />
+      onSubmit={p => add(step.food, p)} onEdit={() => setStep(step.food.source === 'recipe' ? { at: 'recipe', from: step.food } : { at: 'form', from: step.food })} />
+    case 'quick': return <QuickAdd onClose={back} onSave={quick} />
+    case 'recipe': return <RecipeBuilder from={step.from} onClose={() => (step.from ? setStep({ at: 'amount', food: step.from }) : back())}
+      onSave={async food => { await db.foods.put(food); setStep({ at: 'amount', food }) }}
+      onDelete={step.from ? async () => { await db.foods.delete(step.from!.id); back() } : undefined} />
     case 'form': return <FoodForm from={step.from} barcode={step.barcode} onClose={() => (step.from?.id ? setStep({ at: 'amount', food: step.from as Food }) : back())}
       onSave={async food => { if (food.lastUsed) await db.foods.put(food); setStep({ at: 'amount', food }) }} />
     case 'wait': return <Screen title="Scan barcode" onClose={back}><p role="status">Looking up {step.code}…</p></Screen>
@@ -91,7 +105,7 @@ export function AddFood({ day, onClose, onAdded }: { day: string; onClose: () =>
       <span className="kcal">{fmt(f.per100.kcal)}<small> kcal/{f.servingOnly ? (f.portions[0]?.label === 'whole recipe' ? 'recipe' : 'serving') : `100 ${f.unit}`}</small></span></button></li>
   )
   return (
-    <Screen title={day === today() ? 'Add food' : `Add to ${friendly(day)}`} onClose={onClose}>
+    <Screen title={onPick ? 'Add ingredient' : `Add food${hour === undefined ? '' : ` at ${hourLabel(hour)}`}${day === today() ? '' : `, ${friendly(day)}`}`} onClose={onClose}>
       <button className="primary wide" onClick={() => setStep({ at: 'scan' })}><ScanBarcode />Scan barcode</button>
       <form className="search" role="search" onSubmit={e => { e.preventDefault(); if (q.length > 1 && brands?.q !== q) void online(); (document.activeElement as HTMLElement)?.blur() }}>
         <Search /><input type="search" enterKeyHint="search" aria-label="Search foods" placeholder="Search, e.g. banana" autoComplete="off" autoCorrect="off" value={query} onChange={e => setQuery(e.target.value)} />
@@ -108,7 +122,11 @@ export function AddFood({ day, onClose, onAdded }: { day: string; onClose: () =>
             : <ul className="rows">{brands.hits.map(h => <li key={h.code}><button onClick={() => byCode(h.code)}><span className="what"><b>{h.name}</b>{h.brand && <small>{h.brand}</small>}</span><span className="kcal">{fmt(h.kcal)}<small> kcal/{h.per}</small></span></button></li>)}</ul>}
         </section>
       </>}
-      <button className="wide" onClick={() => setStep({ at: 'form', from: q ? { name: q } : undefined })}>Create a food</button>
+      <div className="stack gap">
+        {!onPick && <button onClick={() => setStep({ at: 'quick' })}><Zap />Quick add calories</button>}
+        <button onClick={() => setStep({ at: 'form', from: q ? { name: q } : undefined })}>Create a food</button>
+        {!onPick && <button onClick={() => setStep({ at: 'recipe' })}><ChefHat />Create a recipe</button>}
+      </div>
     </Screen>
   )
 }

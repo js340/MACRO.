@@ -148,3 +148,76 @@ input::placeholder{color:var(--dim)}
 .camstatus{padding:12px 0 0}
 .typed{display:flex;gap:8px;margin-top:12px}.typed button{white-space:nowrap}
 .stats dd.none{font-size:15px;font-weight:400;color:var(--dim);padding-top:4px}
+
+/* Cards and dashboard */
+.card{background:var(--raised);border-radius:18px;padding:16px;margin-top:12px}
+.card h2{margin:0 0 8px}
+button.card{display:block;width:100%;border:0;text-align:left;font-weight:400}
+.ml{font-size:13px;color:var(--dim);font-weight:500;letter-spacing:.01em}
+.cardhead{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.cardhead h2{margin:0}
+.cardhead.inside{margin:0 0 4px}
+.cardhead .plain{min-height:40px;padding:4px 0 4px 8px;gap:2px}.cardhead .plain .lucide{width:18px;height:18px}
+.cardhead+.card{margin-top:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.tiles .card{margin:0}
+button.tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:14px;min-width:0}
+.tile b{font-size:21px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.tile small{font-size:13px}
+.spark{align-self:stretch;width:100%;height:36px;margin-top:10px;overflow:visible}
+button.card.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card.row .lucide{color:var(--dim)}
+.goal .meter{margin:10px 0 8px}
+.weighed{display:flex;align-items:center;justify-content:space-between}.weighed b{font-size:28px;font-variant-numeric:tabular-nums}
+.weighin{display:block}
+.stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center;margin-top:10px}
+.stepper input{font-size:32px;font-weight:700;text-align:center;min-height:64px;padding:8px 44px;font-variant-numeric:tabular-nums;background:var(--bg)}
+.icon.round{width:56px;height:56px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.center{text-align:center}
+
+/* Totals */
+.summary{margin-top:4px}
+.macro4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.m{display:flex;flex-direction:column;min-width:0}
+.mv{display:flex;flex-direction:column;margin-top:2px;font-variant-numeric:tabular-nums}
+.mv b{font-size:20px;line-height:1.2;letter-spacing:-.01em}.mv small{font-size:13px}
+.m .meter{height:6px;margin:8px 0 0;border-radius:3px}.m .meter i{border-radius:3px}
+.left{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.left .dim{color:var(--dim)}.left .over b{color:var(--warn)}
+
+/* Food log by hour */
+.timeline{margin-top:8px}
+.hour{border-bottom:1px solid var(--line)}
+.hourhead{display:flex;align-items:center;gap:10px;min-height:52px}
+.hourhead h2{margin:0;font-size:15px;font-weight:700;min-width:44px}
+.hour.none .hourhead h2{color:var(--dim);font-weight:500}
+.hourhead small{font-size:13px}
+.hourhead button:first-of-type{margin-left:auto}
+.icon.add{width:36px;min-height:36px;height:36px;border-radius:50%;color:var(--accent);background:var(--raised)}
+.icon.add .lucide{width:20px;height:20px}
+.hour .rows{margin:-4px 0 6px}
+.hour .rows li{border-bottom:0}
+.hour .rows button{padding:8px 0}
+.pcf{font-size:13px}
+.quiet{background:none;border-color:transparent;color:var(--dim);font-weight:500}
+.rows.compact li{display:flex;justify-content:space-between;gap:16px;padding:10px 0}
+.rows .removable{display:flex;align-items:center;gap:8px;padding:8px 0}.removable .what{flex:1}
+select{width:100%;min-height:48px;font:inherit;color:inherit;background:var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a3aca7' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--line);border-radius:var(--r);padding:10px 36px 10px 12px;-webkit-appearance:none;appearance:none}
+.group select{background-color:var(--bg)}
+
+/* Progress */
+.stats.flat{background:none;padding:0;margin:4px 0 0}
+.stats .full{grid-column:1/-1}
+.stats dd.none{font-size:13px;padding-top:0}
+.k-band{background:var(--accent);opacity:.3;height:10px!important}
+.k-dot{width:7px!important;height:7px!important;border-radius:50%!important;background:var(--actual)}
+.card .chart{margin-top:8px}
+
+/* Check-ins */
+.checkin header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.checkin h3{margin:0;font-size:17px}
+.checkin dl{margin-top:10px;display:grid;gap:6px}
+.checkin dl div{display:flex;justify-content:space-between;gap:12px;font-size:15px}.checkin dt{color:var(--dim);white-space:nowrap}.checkin dd{text-align:right}
+.tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;background:var(--line);color:var(--accent);white-space:nowrap}
+.tag.dim{color:var(--dim)}
+.next{margin-top:12px;font-weight:600}
+.first{margin-top:0}

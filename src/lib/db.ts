@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { Food, Nutrients } from './nutrition'
+import type { Diet } from './macros'
 import { today } from './dates'
 
 export interface Entry {
@@ -10,6 +11,8 @@ export interface Entry {
   n: Nutrients
   imported?: boolean // a whole day's total from MacroFactor
   partial?: boolean  // that day wasn't fully logged, so it's left out of the burn estimate
+  hour?: number      // 0-23, the hour it's logged under. Older entries go by when they were added.
+  quick?: boolean    // calories and macros typed in, with no food behind them
 }
 export interface Weight { date: string; kg: number }
 
@@ -28,9 +31,27 @@ export interface Settings {
   since: string      // when the estimate started
   checked: string    // last weekly check
   protein: number
- look?: Look
+  look?: Look
   accent?: Accent
   note?: string      // shown once after the target moves
+  goalKg?: number    // with goalDate, the weekly rate is worked out to reach this weight by then
+  goalDate?: string
+  goalStartKg?: number // trend weight when the goal was set, for the progress bar
+  diet?: Diet        // how calories after protein are split between carbs and fat
+  startHour?: number // food log hours, 0-23
+  endHour?: number
+}
+
+/** One weekly check: what the week looked like and what it did to the target. */
+export interface Checkin {
+  date: string
+  ready: boolean; need?: string
+  logged: number; avgKcal: number | null
+  trendKg: number | null; change: number | null // kg over the week
+  burnBefore: number; burn: number
+  before: number; after: number // daily calorie target
+  goal: Settings['goal']; rate: number
+  mode: Settings['mode']
 }
 
 class DB extends Dexie {
@@ -38,6 +59,7 @@ class DB extends Dexie {
   entries!: Table<Entry, number>
   weights!: Table<Weight, string>
   settings!: Table<Settings, string>
+  checkins!: Table<Checkin, string>
   constructor() {
     super('macro-tracker')
     this.version(1).stores({
@@ -46,6 +68,7 @@ class DB extends Dexie {
       weights: 'date',
       settings: 'id',
     })
+    this.version(2).stores({ checkins: 'date' })
   }
 }
 export const db = new DB()
@@ -58,3 +81,4 @@ export const signedRate = (s: Settings) => (s.goal === 'maintain' ? 0 : s.goal =
 export const LB = 0.45359237
 export const toUnit = (kg: number, u: 'kg' | 'lb') => (u === 'kg' ? kg : kg / LB)
 export const toKg = (v: number, u: 'kg' | 'lb') => (u === 'kg' ? v : v * LB)
+export const HOURS = (s: Settings): [number, number] => [s.startHour ?? 12, s.endHour ?? 20]

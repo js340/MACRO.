@@ -1,11 +1,13 @@
-import { db, defaults, type Entry, type Settings, type Weight } from './db'
+import { db, defaults, type Checkin, type Entry, type Settings, type Weight } from './db'
 import type { Food } from './nutrition'
 import { parseBackup } from './backup'
+import { applyGoal } from './check'
 import { today } from './dates'
 
 export interface Incoming {
   from: 'MacroFactor' | 'backup'
   entries: Omit<Entry, 'id'>[]; weights: Weight[]; foods: Food[]; settings: Partial<Settings> | null
+  checkins?: Checkin[]
 }
 export type Part = 'weights' | 'entries' | 'foods' | 'settings'
 export type Keep = 'mine' | 'file'
@@ -15,7 +17,7 @@ export async function readFile(file: File): Promise<Incoming> {
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) { // not a zip, so not a spreadsheet
     const b = parseBackup(new TextDecoder().decode(bytes))
     const s = b.settings[0]
-    return { from: 'backup', entries: b.entries.map(({ id: _, ...e }) => e), weights: b.weights, foods: b.foods, settings: s ? { ...defaults(), ...s } : null }
+    return { from: 'backup', entries: b.entries.map(({ id: _, ...e }) => e), weights: b.weights, foods: b.foods, settings: s ? { ...defaults(), ...s } : null, checkins: b.checkins }
   }
   const [{ readXlsx }, { readMacroFactor, SHEETS }] = await Promise.all([import('./xlsx'), import('./macrofactor')])
   const d = readMacroFactor(readXlsx(bytes, SHEETS))
@@ -34,8 +36,12 @@ export async function clashes(d: Incoming) {
   return { food: food.size, weight }
 }
 
-/** Adds the chosen parts. Nothing outside the days in the file is touched. */
-export const applyImport = (d: Incoming, parts: Record<Part, boolean>, keep: Keep) => db.transaction('rw', db.foods, db.entries, db.weights, db.settings, async () => {
+/** Nothing outside the days in the file is touched. Adds the chosen parts, then re-works the speed for a goal date against the weights now in the app. */
+export async function applyImport(d: Incoming, parts: Record<Part, boolean>, keep: Keep) {
+  await addParts(d, parts, keep)
+  if (parts.settings || parts.weights) await applyGoal(today())
+}
+const addParts = (d: Incoming, parts: Record<Part, boolean>, keep: Keep) => db.transaction('rw', [db.foods, db.entries, db.weights, db.settings, db.checkins], async () => {
   if (parts.entries && d.entries.length) {
     const days = new Set(d.entries.map(e => e.date))
     const here = await db.entries.filter(e => days.has(e.date)).toArray()
@@ -54,5 +60,9 @@ export const applyImport = (d: Incoming, parts: Record<Part, boolean>, keep: Kee
   if (parts.settings && d.settings) {
     const now = (await db.settings.get('main')) ?? defaults()
     await db.settings.put({ ...now, ...d.settings, id: 'main', done: true, note: '' })
+    if (d.checkins?.length) {
+      const here = new Set(keep === 'mine' ? await db.checkins.toCollection().primaryKeys() : [])
+      await db.checkins.bulkPut(d.checkins.filter(c => !here.has(c.date)))
+    }
   }
 })

@@ -1,0 +1,25 @@
+import type { Targets } from '../lib/check'
+import { fmt, NAMES, type Totals } from '../lib/nutrition'
+import { Bar } from './bits'
+
+/** Calories, protein, carbs and fat against their targets. Without targets, just what was eaten. */
+export function MacroSummary({ totals, targets }: { totals: Totals; targets: Targets | null }) {
+  const { sum, missing } = totals
+  const items = [['kcal', 'Calories', ''], ['protein', 'Protein', ' g'], ['carbs', 'Carbs', ' g'], ['fat', 'Fat', ' g']] as const
+  const left = targets ? Math.round(targets.kcal - sum.kcal) : 0
+  const gaps = missing.filter(k => k !== 'kcal')
+  return (<section className="summary card" aria-label="Totals">
+    <div className="macro4">
+      {items.map(([k, name, unit]) => (
+        <div key={k} className={k === 'kcal' ? 'm kcal' : 'm'}>
+          <span className="ml">{name}</span>
+          <span className="mv"><b>{fmt(sum[k])}</b>{targets && <small> / {fmt(targets[k])}{unit}</small>}{!targets && unit && <small>{unit}</small>}</span>
+          {targets && <Bar value={sum[k]} max={targets[k]} over={k === 'protein' ? false : undefined} label={`${fmt(sum[k])} of ${fmt(targets[k])}${unit} ${name.toLowerCase()}`} />}
+        </div>
+      ))}
+    </div>
+    {targets && <p className="left"><span className={left < 0 ? 'over' : undefined}><b>{fmt(Math.abs(left))}</b> kcal {left < 0 ? 'over' : 'left'}</span>
+      <span className="dim">{sum.protein < targets.protein ? `${fmt(targets.protein - sum.protein)} g protein to go` : 'Protein goal reached'}</span></p>}
+    {gaps.length > 0 && <p className="hint">Some foods don’t list {gaps.map(k => NAMES[k].toLowerCase()).join(' or ')}, so the real total may be higher.</p>}
+  </section>)
+}
