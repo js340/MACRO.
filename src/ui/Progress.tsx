@@ -73,11 +73,10 @@ export function ProgressPage({ today, settings, say, onSettings }: { onSettings:
         <h2>Daily burn</h2>
         {burn ? <>
           <dl className="stats flat">
-            <div><dt>Estimated burn</dt><dd>{fmt(Math.round(burn.kcal / 10) * 10)} kcal</dd><dd className="none">likely {fmt(Math.round(burn.lo / 10) * 10)} to {fmt(Math.round(burn.hi / 10) * 10)}</dd></div>
-            <div><dt>Eaten, last 7 days</dt><dd className={avg === null ? 'none' : undefined}>{avg === null ? 'Nothing logged' : `${fmt(avg)} kcal`}</dd>{avg !== null && <dd className="none">average of {week.length} day{week.length === 1 ? '' : 's'}</dd>}</div>
+            <div><dt>Estimated burn</dt><dd>{fmt(Math.round(burn.kcal / 10) * 10)} kcal</dd></div>
+            <div><dt>Eaten, last 7 days</dt><dd className={avg === null ? 'none' : undefined}>{avg === null ? 'Nothing logged' : `${fmt(avg)} kcal`}</dd></div>
           </dl>
           <Suspense fallback={<div className="chart" />}><BurnChart series={series} days={days} from={from} /></Suspense>
-          <p className="hint">Worked out from what you eat and how your weight moves. The shaded band narrows as you log more days.</p>
         </> : <p className="empty">Once you’ve logged food for about 10 days and weighed in 5 times, your daily burn shows here.</p>}
       </section>
 

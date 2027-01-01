@@ -28,10 +28,15 @@ const text = (v: unknown): string =>
   typeof v === 'string' ? v : Array.isArray(v) ? v.filter(x => typeof x === 'string').join(', ')
   : v && typeof v === 'object' ? text((v as any).en ?? Object.values(v as object)[0]) : ''
 
+const ML = /\d\s*(ml|cl|l)\b/i
+/** Drinks are measured in ml. A serving like "30 g with 125 ml milk" is still food. */
+const liquid = (p: any) => p.nutrition_data_per === '100ml' || (p.product_quantity_unit ? p.product_quantity_unit === 'ml'
+  : ML.test(text(p.quantity)) || (ML.test(text(p.serving_size)) && !/\d\s*g\b/i.test(text(p.serving_size))))
+
 /** Open Food Facts product -> Food. Returns null when there are no calories to log. */
 export function toFood(p: any, code: string): Food | null {
   const n = p?.nutriments ?? {}
-  const unit = p.nutrition_data_per === '100ml' || /\d\s*(ml|cl|l)\b/i.test(text(p.serving_size)) || p.product_quantity_unit === 'ml' ? 'ml' : 'g'
+  const unit = liquid(p) ? 'ml' : 'g'
   const base = { id: 'off:' + code, barcode: code, name: text(p.product_name) || text(p.product_name_en) || 'Unnamed product', brand: text(p.brands).split(',')[0].trim(), source: 'off' as const, unit: unit as 'g' | 'ml' }
   const per100 = read(n, '100g')
   if (!per100) {
@@ -57,7 +62,7 @@ async function getJson(url: string): Promise<{ status: number; data: any }> {
   } finally { clearTimeout(timer) }
 }
 
-const FIELDS = 'code,product_name,product_name_en,brands,serving_size,serving_quantity,product_quantity,product_quantity_unit,nutrition_data_per,nutriments'
+const FIELDS = 'code,product_name,product_name_en,brands,quantity,serving_size,serving_quantity,product_quantity,product_quantity_unit,nutrition_data_per,nutriments'
 
 export type Lookup = { kind: 'found'; food: Food } | { kind: 'missing'; name?: string; brand?: string } | { kind: 'error' }
 export async function lookup(code: string): Promise<Lookup> {
@@ -79,8 +84,7 @@ const toHits = (list: any[]): Hit[] => {
     // Without calories there's nothing to log, so leave it out.
     if (kcal === undefined || !name || !/^\d{6,14}$/.test(code) || seen.has(code)) return []
     seen.add(code)
-    const ml = p.nutrition_data_per === '100ml' || p.product_quantity_unit === 'ml'
-    return [{ code, name, brand: text(p.brands).split(',')[0].replace(/^[a-z]{2}:/, '').trim(), kcal, per: per100 ? (ml ? '100 ml' : '100 g') : 'serving' }]
+    return [{ code, name, brand: text(p.brands).split(',')[0].replace(/^[a-z]{2}:/, '').trim(), kcal, per: per100 ? (liquid(p) ? '100 ml' : '100 g') : 'serving' }]
   })
 }
 
@@ -88,7 +92,7 @@ const toHits = (list: any[]): Hit[] => {
 export async function searchBrands(query: string): Promise<Hit[]> {
   const q = brandQuery(query)
   if (!q) return []
-  const f = 'code,product_name,brands,nutrition_data_per,product_quantity_unit,nutriments'
+  const f = 'code,product_name,brands,quantity,serving_size,nutrition_data_per,product_quantity_unit,nutriments'
   const find = async (extra: string): Promise<any[]> => (await getJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q + extra)}&langs=en&page_size=30&fields=${f}`)).data?.hits ?? []
   try {
     const uk = toHits(await find(' countries:"en:united-kingdom"').catch(() => []))

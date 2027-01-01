@@ -8,11 +8,30 @@ interface Row { food: Food; words: string; common: boolean }
 const n = ([kcal, protein, fat, carbs, sugar, fiber]: Vals): Nutrients => ({ kcal, protein, fat, carbs, sugar, fiber })
 let rows: Promise<Row[]> | null = null
 
+// Drinks and oils are logged in ml. The dataset is per 100 g, so convert with each one's density (g per ml).
+const DENSITY: Record<string, number> = { 'Whole milk': 1.03, 'Semi-skimmed milk': 1.03, 'Skimmed milk': 1.03, 'Orange juice': 1.035, 'Coffee, black': 1, 'Tea, black': 1, Cola: 1.03, 'Lager / beer': 1.01, 'Red wine': 0.994, 'White wine': 0.989, 'Olive oil': 0.92, 'Rapeseed / vegetable oil': 0.92, 'Soy sauce': 1.07 }
+const DRINK = /^(alcoholic beverage|beverages,|milk,)|^[a-z ]+ juice\b/i, DRY = /powder|\bdry\b|\bmix\b|granul|instant|leaves|beans|ground|concentrate|syrup|dehydrated/i, MADE = /prepared|diluted with|ready-to-drink/i
+const densityOf = (name: string) => DENSITY[name] ?? (DRINK.test(name) && (!DRY.test(name) || MADE.test(name)) ? 1 : null)
+
+const inMl = (f: Food, d: number): Food => ({
+  ...f, unit: 'ml', per100: Object.fromEntries(Object.entries(f.per100).map(([k, v]) => [k, v === null ? null : Math.round(v * d * 100) / 100])) as unknown as Nutrients,
+  portions: f.portions.map(p => ({ ...p, grams: Math.round(p.grams / d) })),
+})
+
+/** A basic drink saved on the phone before drinks were in ml, converted. Null if nothing needs changing. */
+export function drinkInMl(f: Food): Food | null {
+  const d = f.source === 'basic' && f.unit === 'g' && !f.edited ? densityOf(f.name) : null
+  return d ? { ...inMl(f, d), lastAmount: undefined, lastPortion: undefined } : null
+}
+
 export function loadBasics(): Promise<Row[]> {
   rows ??= import('../foods.json').then(m => {
     const d = m.default as unknown as { common: Common[]; rest: Rest[] }
-    const make = (name: string, v: Vals, portions: Food['portions']): Food =>
-      ({ id: 'basic:' + name, name, brand: '', per100: n(v), unit: 'g', portions, source: 'basic' })
+    const make = (name: string, v: Vals, portions: Food['portions']): Food => {
+      const f: Food = { id: 'basic:' + name, name, brand: '', per100: n(v), unit: 'g', portions, source: 'basic' }
+      const d = densityOf(name)
+      return d ? inMl(f, d) : f
+    }
     return [
       ...d.common.map(([name, alt, p, ...v]) => ({ food: make(name, v as Vals, p.map(([label, grams]) => ({ label, grams }))), words: `${name} ${alt}`.toLowerCase(), common: true })),
       ...d.rest.map(([name, ...v]) => ({ food: make(name, v as Vals, []), words: name.toLowerCase(), common: false })),

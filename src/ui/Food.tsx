@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CalendarDays, ChefHat, ChevronLeft, ChevronRight, Copy, Flame, Plus, Utensils, Zap } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, HOURS, type Entry, type Settings } from '../lib/db'
@@ -33,20 +33,61 @@ function Week({ day, today, settings, setDay }: { day: string; today: string; se
     return m
   }, [days[0]])
   const target = targetsOf(settings).kcal
+  const canNext = addDays(days[6], 1) <= last
+  const prev = () => setDay(addDays(day, -7))
+  const next = () => canNext && setDay(addDays(day, 7) > last ? last : addDays(day, 7))
+
+  // Slide the new week in from the side it came from.
+  const [seen, setSeen] = useState({ start: days[0], slide: '' })
+  if (seen.start !== days[0]) setSeen({ start: days[0], slide: days[0] > seen.start ? ' in-next' : ' in-prev' })
+
+  // Swipe sideways to change week. A tap still picks a day; an up or down drag still scrolls the page.
+  const press = useRef<{ x: number; y: number; on: boolean } | null>(null)
+  const swiped = useRef(false)
+  const [drag, setDrag] = useState<number | null>(null)
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = press.current
+    if (!p) return
+    const dx = e.clientX - p.x, dy = e.clientY - p.y
+    if (!p.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) press.current = null
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return
+      p.on = swiped.current = true
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    setDrag(dx < 0 && !canNext ? dx / 4 : dx)
+  }
+  const up = (e: React.PointerEvent) => {
+    const p = press.current
+    press.current = null
+    setDrag(null)
+    if (!p?.on) return
+    const dx = e.clientX - p.x
+    if (dx < -50) next()
+    else if (dx > 50) prev()
+  }
+
   return (
     <nav className="week" aria-label="Week">
-      <button className="icon arrow" aria-label="Previous week" onClick={() => setDay(addDays(day, -7))}><ChevronLeft /></button>
-      {days.map(d => {
-        const pct = Math.min(100, ((eaten?.get(d) ?? 0) / target) * 100)
-        return (
-          <button key={d} className={'dayring' + (d === today ? ' now' : '')} aria-pressed={d === day} disabled={d > last} onClick={() => setDay(d)}
-            aria-label={`${label(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${fmt(eaten?.get(d) ?? 0)} kcal`}>
-            <svg viewBox="0 0 40 60" aria-hidden="true"><rect className="track" x="1.5" y="1.5" width="37" height="57" rx="18.5" />{pct > 0 && <rect className="fill" x="1.5" y="1.5" width="37" height="57" rx="18.5" pathLength="100" strokeDasharray={`${pct} 100`} />}</svg>
-            <b>{Number(d.slice(8))}</b><small>{label(d, { weekday: 'short' }).slice(0, 2)}</small>
-          </button>
-        )
-      })}
-      <button className="icon arrow" aria-label="Next week" disabled={addDays(days[6], 1) > last} onClick={() => setDay(addDays(day, 7) > last ? last : addDays(day, 7))}><ChevronRight /></button>
+      <button className="icon arrow" aria-label="Previous week" onClick={prev}><ChevronLeft /></button>
+      <div className="daysclip">
+        <div key={days[0]} className={'days' + seen.slide} style={drag === null ? undefined : { transform: `translateX(${drag}px)`, transition: 'none' }}
+          onPointerDown={e => { press.current = { x: e.clientX, y: e.clientY, on: false }; swiped.current = false }}
+          onPointerMove={move} onPointerUp={up} onPointerCancel={() => { press.current = null; setDrag(null) }}
+          onClickCapture={e => { if (swiped.current) { e.stopPropagation(); e.preventDefault(); swiped.current = false } }}>
+          {days.map(d => {
+            const pct = Math.min(100, ((eaten?.get(d) ?? 0) / target) * 100)
+            return (
+              <button key={d} className={'dayring' + (d === today ? ' now' : '')} aria-pressed={d === day} disabled={d > last} onClick={() => setDay(d)}
+                aria-label={`${d === today ? 'Today, ' : ''}${label(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${fmt(eaten?.get(d) ?? 0)} kcal`}>
+                <svg viewBox="0 0 40 60" aria-hidden="true"><rect className="track" x="1.5" y="1.5" width="37" height="57" rx="18.5" />{pct > 0 && <rect className="fill" x="1.5" y="1.5" width="37" height="57" rx="18.5" pathLength="100" strokeDasharray={`${pct} 100`} />}</svg>
+                <b>{Number(d.slice(8))}</b><small>{label(d, { weekday: 'short' }).slice(0, 2)}</small>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <button className="icon arrow" aria-label="Next week" disabled={!canNext} onClick={next}><ChevronRight /></button>
     </nav>
   )
 }

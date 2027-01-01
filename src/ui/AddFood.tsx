@@ -3,10 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChefHat, ScanBarcode, Search, Zap } from 'lucide-react'
 import { db } from '../lib/db'
 import { lookup, searchBrands, type Hit } from '../lib/off'
-import { matches, searchBasics } from '../lib/basics'
+import { drinkInMl, matches, searchBasics } from '../lib/basics'
 import { fmt, type Food } from '../lib/nutrition'
-import { friendly, today } from '../lib/dates'
-import { hourLabel } from '../lib/hours'
 import { Screen } from './bits'
 import { Portion, type Picked } from './Portion'
 import { FoodForm } from './FoodForm'
@@ -26,6 +24,8 @@ export function AddFood({ day, hour, onClose, onAdded, onPick }: { day: string; 
   const [brands, setBrands] = useState<{ q: string; state: 'loading' | 'done' | 'failed'; hits: Hit[] } | null>(null)
   const asked = useRef(0)
   const saved = useLiveQuery(() => db.foods.toArray().then(l => l.sort((a, b) => (b.lastUsed ?? 0) - (a.lastUsed ?? 0))), [])
+  // Basic drinks saved on the phone before drinks were measured in ml.
+  useEffect(() => { db.foods.toArray().then(l => { const fix = l.flatMap(f => drinkInMl(f) ?? []); if (fix.length) db.foods.bulkPut(fix) }) }, [])
   const q = query.trim()
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export function AddFood({ day, hour, onClose, onAdded, onPick }: { day: string; 
       if (!onPick) await db.entries.add({ date: day, at: Date.now(), foodId: food.id, name: food.name, brand: food.brand, ...p, ...(hour === undefined ? {} : { hour }) })
     })
     if (onPick) onPick(food, p)
-    else onAdded?.(`${food.name} added${hour === undefined ? '' : ` at ${hourLabel(hour)}`}`)
+    else onAdded?.(`${food.name} added`)
   }
   const quick = async (q: { name: string; n: Food['per100'] }) => {
     await db.entries.add({ date: day, at: Date.now(), foodId: 'quick', name: q.name, brand: '', amount: 1, portion: 'serving', grams: 0, n: q.n, quick: true, ...(hour === undefined ? {} : { hour }) })
@@ -78,7 +78,7 @@ export function AddFood({ day, hour, onClose, onAdded, onPick }: { day: string; 
 
   switch (step.at) {
     case 'scan': return <Suspense fallback={<Screen title="Scan barcode" onClose={back}><p>Loading scanner…</p></Screen>}><ScanView onCode={byCode} onClose={back} /></Suspense>
-    case 'amount': return <Portion food={step.food} action={onPick ? 'Add to recipe' : `Add${hour === undefined ? '' : ` at ${hourLabel(hour)}`}${day === today() ? '' : `, ${friendly(day)}`}`} onClose={back}
+    case 'amount': return <Portion food={step.food} action={onPick ? 'Add to recipe' : 'Add'} onClose={back}
       start={step.food.lastAmount && step.food.lastPortion ? { amount: step.food.lastAmount, portion: step.food.lastPortion } : undefined}
       onSubmit={p => add(step.food, p)} onEdit={() => setStep(step.food.source === 'recipe' ? { at: 'recipe', from: step.food } : { at: 'form', from: step.food })} />
     case 'quick': return <QuickAdd onClose={back} onSave={quick} />
@@ -105,7 +105,7 @@ export function AddFood({ day, hour, onClose, onAdded, onPick }: { day: string; 
       <span className="kcal">{fmt(f.per100.kcal)}<small> kcal/{f.servingOnly ? (f.portions[0]?.label === 'whole recipe' ? 'recipe' : 'serving') : `100 ${f.unit}`}</small></span></button></li>
   )
   return (
-    <Screen title={onPick ? 'Add ingredient' : `Add food${hour === undefined ? '' : ` at ${hourLabel(hour)}`}${day === today() ? '' : `, ${friendly(day)}`}`} onClose={onClose}>
+    <Screen title={onPick ? 'Add ingredient' : 'Add food'} onClose={onClose}>
       <button className="primary wide" onClick={() => setStep({ at: 'scan' })}><ScanBarcode />Scan barcode</button>
       <form className="search" role="search" onSubmit={e => { e.preventDefault(); if (q.length > 1 && brands?.q !== q) void online(); (document.activeElement as HTMLElement)?.blur() }}>
         <Search /><input type="search" enterKeyHint="search" aria-label="Search foods" placeholder="Search, e.g. banana" autoComplete="off" autoCorrect="off" value={query} onChange={e => setQuery(e.target.value)} />

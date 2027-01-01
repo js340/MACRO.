@@ -4,7 +4,7 @@ import { ChevronRight, Minus, Plus } from 'lucide-react'
 import { db, toUnit, type Settings } from '../lib/db'
 import { dailyKcal, targetsOf, trendOn } from '../lib/check'
 import { burnSeries } from '../lib/energy'
-import { planFor, weeksAt } from '../lib/goal'
+import { planFor } from '../lib/goal'
 import { trendLine, weeklyChange, type Weigh } from '../lib/trend'
 import { addDays, label } from '../lib/dates'
 import { fmt, num, total } from '../lib/nutrition'
@@ -48,13 +48,12 @@ export function Dashboard({ today, settings, say, onSettings, go }: { today: str
         <button className="card tile" onClick={() => go('Progress')}>
           <span className="ml">Trend weight</span>
           <b>{now === null ? '–' : showKg(now, u)}</b>
-          <small>{change === null ? 'Needs more weigh-ins' : `${signed(toUnit(change, u), 2)} ${u} a week`}</small>
+          {change !== null && <small>{signed(toUnit(change, u), 2)} {u} a week</small>}
           <Spark values={month.map(t => t.kg)} />
         </button>
         <button className="card tile" onClick={() => go('Progress')}>
           <span className="ml">Daily burn</span>
           <b>{burn ? `${fmt(Math.round(burn.kcal / 10) * 10)} kcal` : '–'}</b>
-          <small>{burn ? `likely ${fmt(Math.round(burn.lo / 10) * 10)}–${fmt(Math.round(burn.hi / 10) * 10)}` : 'Needs about 10 days of food'}</small>
           <Spark values={recent.map(p => p.kcal)} band={recent.map(p => [p.lo, p.hi])} />
         </button>
       </div>
@@ -65,11 +64,10 @@ export function Dashboard({ today, settings, say, onSettings, go }: { today: str
         <p className="sub">{plan.reached ? 'You’ve reached your goal weight. The app is holding you steady.'
           : plan.passed ? 'Your goal date has passed. Set a new one in Settings.'
           : `${showKg(Math.abs(settings.goalKg - now), u)} to go · ${settings.goal === 'maintain' ? 'holding steady' : `${settings.goal === 'lose' ? 'losing' : 'gaining'} ${fmt(toUnit(settings.rate, u), 2)} ${u} a week`}`}</p>
-        {plan.capped && <p className="warn">That date needs a faster pace than is safe, so the app is using {fmt(toUnit(plan.rate, u), 2)} {u} a week. At that pace you’d get there around {label(addDays(today, Math.ceil(weeksAt(settings.goalKg, now, plan.rate) * 7)), { day: 'numeric', month: 'short', year: 'numeric' })}.</p>}
       </section>}
 
       <button className="card row" onClick={() => setCheckins(true)}>
-        <span className="what"><b>Weekly check-in</b><small>{last ? `Last ${label(last.date)}: ${last.after === last.before ? `target stayed at ${fmt(last.after)} kcal` : `target ${fmt(last.before)} → ${fmt(last.after)} kcal`}` : `First one ${label(addDays(settings.checked, 7))}, once there’s enough data`}</small></span>
+        <span className="what"><b>Weekly check-in</b>{last && <small>Last {label(last.date)}: {last.after === last.before ? `target stayed at ${fmt(last.after)} kcal` : `target ${fmt(last.before)} → ${fmt(last.after)} kcal`}</small>}</span>
         <ChevronRight />
       </button>
       {checkins && <Checkins settings={settings} today={today} onClose={() => setCheckins(false)} />}
@@ -114,7 +112,6 @@ function WeighIn({ today, units: u, weights, trend, say }: { today: string; unit
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary wide">{mine ? 'Save' : 'Save today’s weight'}</button>
-      {!mine && last && <p className="hint center">Last: {showKg(last.kg, u)} on {label(last.date)}</p>}
     </form>
   )
 }

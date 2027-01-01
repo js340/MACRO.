@@ -10,7 +10,10 @@ export function Portion({ food, start, action, onSubmit, onClose, onDelete, onEd
   extra?: ReactNode; title?: string
 }) {
   const units = [...(food.servingOnly ? [] : [{ label: food.unit as string, grams: 1 }]), ...food.portions]
-  const initial = start && units.some(u => u.label === start.portion) ? start : food.portions[0] ? { amount: 1, portion: food.portions[0].label } : { amount: 100, portion: food.unit as string }
+  const usual = food.portions.find(p => !/^whole (pack|recipe)$/.test(p.label))
+  const initial = start && units.some(u => u.label === start.portion) ? start
+    : food.servingOnly || food.source === 'recipe' ? { amount: 1, portion: units[0].label }
+    : { amount: usual ? Math.round(usual.grams) : 100, portion: food.unit as string }
   const [portion, setPortion] = useState(initial.portion)
   const [text, setText] = useState(String(initial.amount))
   const [busy, setBusy] = useState(false)
