@@ -46,6 +46,7 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - Keep replies short and to the point, and don't overengineer.
 - Say what you're going to do before doing it.
 - Working features first, looks second. Dark theme is the default.
+- Push each finished version to `main` once `npm test`, the build and the check scripts pass, so it goes live. Then check the "Workers Builds: macro" result on the commit.
 
 ## Ideas for later
 - Import individual foods from MacroFactor's Granular Export, if it includes the food log
