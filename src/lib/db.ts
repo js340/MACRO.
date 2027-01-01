@@ -12,6 +12,7 @@ export interface Entry {
   imported?: boolean // a whole day's total from MacroFactor
   partial?: boolean  // that day wasn't fully logged, so it's left out of the burn estimate
   hour?: number      // 0-23, the hour it's logged under. Older entries go by when they were added.
+  fast?: boolean     // marks a fasting day: a real 0 kcal day, unlike a day with nothing logged
   quick?: boolean    // calories and macros typed in, with no food behind them
 }
 export interface Weight { date: string; kg: number }

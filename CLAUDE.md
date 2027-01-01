@@ -20,8 +20,8 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - Keep the user's MacroFactor export, backups and any personal details out of the repo.
 
 ## How things work
-- **Weight trend** (`src/lib/trend.ts`): weighted straight-line fit around each day, with steep slopes damped until there's enough data.
-- **Calorie target** (`src/lib/energy.ts`, `check.ts`): burn = average eaten minus weight change x 7700 kcal/kg. Checked weekly, needs 10 logged days and 5 weigh-ins, moves at most 200 kcal per check, and never auto-sets below 1,500. Partly logged days are ignored. Each check is saved in the `checkins` table (Dexie version 2) for the check-in report.
+- **Weight trend** (`src/lib/trend.ts`): weighted straight-line fit around each day (mostly the last 10 days), with steep slopes damped until there's enough data. The weekly change is a straight line through the last 4 weeks; the dashboard tile says "4 wks".
+- **Calorie target** (`src/lib/energy.ts`, `check.ts`): burn = average eaten minus weight change x 7700 kcal/kg. Checked weekly, needs 10 logged days and 5 weigh-ins, moves at most 200 kcal per check, and never auto-sets below 1,500. Partly logged days are ignored. Days with nothing logged are untracked, not zero: only logged days are averaged, with no rules about gaps. A fasting day is an entry with `fast: true` and 0 kcal ("Mark as a fasting day" on an empty day), so it counts as a real zero; logging food that day removes it. Each check is saved in the `checkins` table (Dexie version 2) for the check-in report.
 - **Burn chart** (`burnSeries`): the same measurement for each past day, with an 80% range. Its latest value is what the weekly check moves the target towards.
 - **Goal by date** (`src/lib/goal.ts`): with `goalKg` and `goalDate`, each check re-works the weekly speed from the trend weight, capped at 1% of body weight a week for loss and 0.5% for gain. The speed in use is always `goal` and `rate` in settings.
 - **Macros** (`src/lib/macros.ts`): protein is set; carbs and fat split the calories left by diet style.
@@ -33,11 +33,11 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - **Missing nutrients** are `null`, never 0, and the app says when a total is incomplete.
 - **Import** (`src/lib/importer.ts`, `macrofactor.ts`): MacroFactor `.xlsx` or an app backup. Importing twice must not create duplicates. MacroFactor lists recipes as weighing 100 g, which is wrong, so the recipe sheet wins.
 - **Colours**: blue (`--accent`) for everything except macros: protein red (`--p`), carbs green (`--c`), fat yellow (`--f`). There's no colour picker. Over-target bars keep their colour and get stripes.
-- **Food log look**: based on the user's MacroFactor screenshot: big date, week strip with calorie rings (swipe sideways to change week, a dot under today), one row of macro totals, then a timeline of "12:00" pills with + buttons. Tapping an hour's pill selects its foods.
+- **Food log look**: based on the user's MacroFactor screenshot: big date, week strip with calorie rings (the picked day solid blue, days with anything logged filled grey, empty days an outline; swipe sideways to change week; a dot under today), one row of macro totals, then a timeline of "12:00" pills with + buttons. Tapping an hour's pill selects its foods.
 - **Selecting foods**: tap a food's icon or press and hold the food; after that, taps add or remove foods. A bar at the bottom offers Copy to today (same hours), Copy to…, Move to… (a day, and the same hours or one hour) and Delete. "Select all" picks the whole day. Imported day totals can't be picked.
 - **Units**: food is in g and drinks in ml. Basic drinks and oils are converted with a density in `basics.ts`; Open Food Facts products count as drinks from their per-100 ml data or pack size. A new amount starts in g or ml, at the usual portion's size.
 - **Less text**: the user wants no filler hints on the main screens, just the numbers.
-- **Layout**: the page scrolls inside `.pane` and the tab bar sits below it, so the bar can't move. Don't go back to a fixed tab bar. `#root` is pinned with `inset:0`, not `100vh`, which was taller than the screen on the user's iPhone and cut off the tab labels.
+- **Layout**: the page scrolls inside `.pane` and the tab bar sits below it, so the bar can't move. Don't go back to a fixed tab bar. `#root` is pinned with `inset:0`, not `100vh`, which was taller than the screen on the user's iPhone and cut off the tab labels. The room under the tab bar (`--foot`) is set by `fitFoot()` in `main.tsx`: from the home screen the user's iPhone seemed to stop the app above the home bar already, so padding for it again left a big gap.
 
 ## Not yet confirmed on a real iPhone
 - The v1.2 screens: dashboard weigh-in, hour-by-hour food log, charts, recipes
@@ -46,6 +46,7 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - Saving a backup through the share sheet
 - Swiping the week strip, and the tab labels no longer being cut off
 - Press and hold to select a food
+- The space under the tab bar (v1.6 measures it)
 
 ## Preferences
 - Keep replies short and to the point, and don't overengineer.

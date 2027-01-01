@@ -9,7 +9,9 @@ const SCALE_NOISE = 0.6 // kg a weigh-in typically bounces around the true weigh
 const MAX_STEP = 200   // most the estimate can move in one weekly check
 const BAND = 1.28      // the real figure should sit inside the band about 80% of the time
 
-export interface DayKcal { date: string; kcal: number }
+export interface DayKcal { date: string; kcal: number; fast?: boolean }
+/** A day that counts towards what was eaten. Nothing logged means untracked, not zero, unless it was marked as a fast. */
+export const logged = (d: DayKcal) => d.kcal > 0 || !!d.fast
 export interface Measure { ready: boolean; need: string; loggedDays: number; weighIns: number; burn: number; error: number }
 export interface Estimate { ready: boolean; burn: number; loggedDays: number; weighIns: number; need: string }
 export interface BurnPoint { date: string; kcal: number; lo: number; hi: number }
@@ -22,21 +24,15 @@ const byDate = (a: { date: string }, b: { date: string }) => (a.date < b.date ? 
  * error is one standard deviation, from scale noise and day-to-day eating.
  */
 export function measure(weights: Weigh[], days: DayKcal[], today: string): Measure {
-  const logged = days.filter(d => d.date < today && d.kcal > 0).sort(byDate)
+  // Days with nothing logged are taken to be average days, so only logged days go into the average.
   const earliest = addDays(today, -WINDOW)
-  // Only use the latest unbroken stretch of logging, so a long break doesn't count as missed days.
-  let i = logged.length - 1
-  while (i > 0 && logged[i - 1].date >= earliest && dayNum(logged[i].date) - dayNum(logged[i - 1].date) <= 4) i--
-  const first = logged[i]?.date >= earliest ? logged[i].date : undefined
-  const from = first ?? today
-  const eaten = logged.filter(d => d.date >= from)
+  const eaten = days.filter(d => d.date >= earliest && d.date < today && logged(d)).sort(byDate)
+  const from = eaten[0]?.date ?? today
   const weighed = weights.filter(w => w.date >= from && w.date <= today)
-  const length = dayNum(today) - dayNum(from)
   const span = weighed.length ? Math.max(...weighed.map(w => dayNum(w.date))) - Math.min(...weighed.map(w => dayNum(w.date))) : 0
   const base = { burn: 0, error: 0, loggedDays: eaten.length, weighIns: weighed.length }
 
   if (eaten.length < 10) return { ...base, ready: false, need: `${10 - eaten.length} more full day${eaten.length === 9 ? '' : 's'} of food` }
-  if (eaten.length < length * 0.7) return { ...base, ready: false, need: 'fewer missed days of food' }
   if (weighed.length < 5 || span < 9) return { ...base, ready: false, need: 'more weigh-ins' }
 
   const { perDay, spread } = slope(weighed)
@@ -59,13 +55,13 @@ export function estimateBurn(weights: Weigh[], days: DayKcal[], current: number,
 
 /** Burn as it looked on each day, with a range. Days without enough data around them are left out. */
 export function burnSeries(weights: Weigh[], days: DayKcal[], today: string): BurnPoint[] {
-  const logged = days.filter(d => d.date < today && d.kcal > 0).sort(byDate)
+  const food = days.filter(d => d.date < today && logged(d)).sort(byDate)
   const weighed = [...weights].sort(byDate)
-  if (!logged.length) return []
+  if (!food.length) return []
   const out: BurnPoint[] = []
-  for (let t = dayNum(logged[0].date) + 9; t < dayNum(today); t++) {
+  for (let t = dayNum(food[0].date) + 9; t < dayNum(today); t++) {
     const next = fromNum(t + 1)
-    const m = measure(weighed, logged, next)
+    const m = measure(weighed, food, next)
     if (m.ready) out.push({ date: fromNum(t), kcal: Math.round(m.burn), lo: Math.round(Math.max(0, m.burn - BAND * m.error)), hi: Math.round(m.burn + BAND * m.error) })
   }
   return out

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { trendLine, weeklyChange } from '../src/lib/trend.ts'
-import { estimateBurn, targetFor } from '../src/lib/energy.ts'
+import { estimateBurn, measure, targetFor } from '../src/lib/energy.ts'
 import { addDays } from '../src/lib/dates.ts'
 import { looksWrong, total, num } from '../src/lib/nutrition.ts'
 
@@ -68,4 +68,19 @@ test('nutrition helpers', () => {
   assert.ok(looksWrong({ kcal: 500 * 4.2 / 3, protein: 2, fat: 2, carbs: 20, sugar: 4, fiber: 1 }))
   for (const ok of [[389, 33, 17, 34], [526, 7, 33, 50], [26, 1, 2.2, 0.3], [230, 0, 0, 0], [85, .1, 0, 2.6], [884, 0, 100, 0], [0, 0, 0, 0]])
     assert.ok(!looksWrong({ kcal: ok[0], protein: ok[1], fat: ok[2], carbs: ok[3], sugar: 0, fiber: 0 }), String(ok))
+})
+
+test('days with nothing logged count as average days, a fast counts as zero', () => {
+  const T = '2026-12-31'
+  // Logged every other day for four weeks, eating 2,400 on each, with weight flat: burn is 2,400 however many days were skipped.
+  const K = Array.from({ length: 14 }, (_, i) => ({ date: addDays(T, -28 + i * 2), kcal: 2400 }))
+  const W = Array.from({ length: 28 }, (_, i) => ({ date: addDays(T, -28 + i), kg: 80 }))
+  const m = measure(W, K, T)
+  assert.equal(m.ready, true)
+  assert.equal(Math.round(m.burn), 2400)
+  // Two of those days were fasts instead: the average drops, because a fast really was zero.
+  const F = K.map((d, i) => (i < 2 ? { ...d, kcal: 0, fast: true } : d))
+  assert.equal(Math.round(measure(W, F, T).burn), Math.round((2400 * 12) / 14))
+  // An unmarked zero-calorie day is just a day with nothing logged.
+  assert.equal(Math.round(measure(W, K.map((d, i) => (i < 2 ? { ...d, kcal: 0 } : d)), T).burn), 2400)
 })

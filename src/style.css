@@ -180,6 +180,10 @@ button.card.row{display:flex;align-items:center;justify-content:space-between;ga
 .left .dim{color:var(--dim)}.left .over b{color:var(--warn)}
 
 /* Food log */
+.fastday{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--raised);color:var(--accent)}
+.fastday b{color:var(--text);font-weight:600;margin-right:auto}
+.fastday .plain{min-height:36px;padding:0 4px}
+.quiet.small{font-size:15px;color:var(--dim)}
 .quiet{background:none;border-color:transparent;color:var(--dim);font-weight:500}
 .rows.compact li{display:flex;justify-content:space-between;gap:16px;padding:10px 0}
 .rows .removable{display:flex;align-items:center;gap:8px;padding:8px 0}.removable .what{flex:1}
@@ -226,9 +230,14 @@ select{width:100%;min-height:48px;font:inherit;color:inherit;background:var(--ra
 .dayring{position:relative;height:60px;min-height:60px;width:100%;padding:0;border:0;background:none;flex-direction:column;gap:0;font-weight:400}
 .dayring svg{position:absolute;inset:0;width:100%;height:100%}
 .dayring rect{fill:none;stroke-width:2.5}
+.dayring{color:var(--dim)}
 .dayring .track{stroke:var(--line)}
-.dayring .fill{stroke:var(--accent);stroke-linecap:round}
-.dayring[aria-pressed=true] .track{stroke:var(--accent);fill:rgba(90,169,255,.18)}
+.dayring .fill{stroke:var(--text);stroke-linecap:round}
+.dayring.has{color:var(--text)}
+.dayring.has .track{fill:var(--line)}
+.dayring[aria-pressed=true]{color:var(--on-accent)}
+.dayring[aria-pressed=true] .track{stroke:var(--accent);fill:var(--accent)}
+.dayring[aria-pressed=true] .fill{stroke:var(--on-accent)}
 .dayring b{position:relative;font-size:17px;font-weight:600;line-height:1.15}
 .dayring small{position:relative;font-size:12px}
 .macrorow{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 0;padding-bottom:16px;border-bottom:1px solid var(--line)}

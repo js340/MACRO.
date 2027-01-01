@@ -29,7 +29,7 @@ export function Dashboard({ today, settings, say, onSettings, go }: { today: str
   if (!weights || !entries || !days) return <header className="top"><h1>Today</h1><GearButton onClick={onSettings} /></header>
 
   const now = trendOn(trend, today)
-  const month = trend.filter(t => t.date >= addDays(today, -30))
+  const month = trend.filter(t => t.date >= addDays(today, -28))
   const burn = series.at(-1), recent = series.filter(p => p.date >= addDays(today, -60))
   const plan = settings.goalKg && settings.goalDate && now !== null ? planFor(settings.goalKg, settings.goalDate, now, today) : null
 
@@ -48,7 +48,7 @@ export function Dashboard({ today, settings, say, onSettings, go }: { today: str
         <button className="card tile" onClick={() => go('Progress')}>
           <span className="ml">Trend weight</span>
           <b>{now === null ? '–' : showKg(now, u)}</b>
-          {change !== null && <small>{signed(toUnit(change, u), 2)} {u} a week</small>}
+          {change !== null && <small>{signed(toUnit(change, u), 2)} {u}/wk · 4 wks</small>}
           <Spark values={month.map(t => t.kg)} />
         </button>
         <button className="card tile" onClick={() => go('Progress')}>

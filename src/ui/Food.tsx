@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarCheck, CalendarDays, CheckCheck, ChefHat, ChevronLeft, ChevronRight, Circle, CircleCheck, Copy, Flame, MoveRight, Plus, Trash2, Utensils, Zap } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CheckCheck, ChefHat, ChevronLeft, ChevronRight, Circle, CircleCheck, Copy, Flame, MoveRight, Plus, Trash2, Utensils, UtensilsCrossed, Zap } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, HOURS, type Entry, type Settings } from '../lib/db'
 import { targetsOf } from '../lib/check'
 import { addDays, friendly, label } from '../lib/dates'
 import { hourLabel, hourOf, hoursFor } from '../lib/hours'
-import { fmt, NAMES, total } from '../lib/nutrition'
+import { fmt, KEYS, NAMES, total, type Nutrients } from '../lib/nutrition'
 import { Bar, Choice, GearButton, Screen } from './bits'
 import { AddFood } from './AddFood'
 import { Portion } from './Portion'
@@ -78,7 +78,7 @@ function Week({ day, today, settings, setDay }: { day: string; today: string; se
           {days.map(d => {
             const pct = Math.min(100, ((eaten?.get(d) ?? 0) / target) * 100)
             return (
-              <button key={d} className={'dayring' + (d === today ? ' now' : '')} aria-pressed={d === day} disabled={d > last} onClick={() => setDay(d)}
+              <button key={d} className={'dayring' + (d === today ? ' now' : '') + (eaten?.has(d) ? ' has' : '')} aria-pressed={d === day} disabled={d > last} onClick={() => setDay(d)}
                 aria-label={`${d === today ? 'Today, ' : ''}${label(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${fmt(eaten?.get(d) ?? 0)} kcal`}>
                 <svg viewBox="0 0 40 60" aria-hidden="true"><rect className="track" x="1.5" y="1.5" width="37" height="57" rx="18.5" />{pct > 0 && <rect className="fill" x="1.5" y="1.5" width="37" height="57" rx="18.5" pathLength="100" strokeDasharray={`${pct} 100`} />}</svg>
                 <b>{Number(d.slice(8))}</b><small>{label(d, { weekday: 'short' }).slice(0, 2)}</small>
@@ -116,12 +116,16 @@ export function FoodPage({ day, today, setDay, settings, say, onSettings }: { on
   const [editing, setEditing] = useState<Entry | null>(null)
   const [picked, setPicked] = useState<Set<number>>(new Set())
   const [send, setSend] = useState<'copy' | 'move' | null>(null)
-  const list = entries ?? []
+  const list = (entries ?? []).filter(e => !e.fast)
+  const fast = entries?.find(e => e.fast)
   const history = list.length > 0 && list.every(e => e.imported)
   const [start, end] = HOURS(settings)
   const hours = hoursFor(list, start, end)
   const untimed = list.filter(e => hourOf(e) === null)
   const own = list.filter(e => !e.imported)
+  // Food logged on a fasting day means it wasn't one.
+  useEffect(() => { if (fast && list.length) db.entries.delete(fast.id!) }, [fast, list.length])
+  const markFast = () => db.entries.add({ date: day, at: Date.now(), foodId: 'fast', name: 'Fasting', brand: '', amount: 1, portion: 'day', grams: 0, n: Object.fromEntries(KEYS.map(k => [k, 0])) as unknown as Nutrients, fast: true })
   const last = addDays(today, AHEAD)
   const nowHour = day === today ? new Date().getHours() : -1
 
@@ -204,12 +208,14 @@ export function FoodPage({ day, today, setDay, settings, say, onSettings }: { on
 
       {/* A day tracked elsewhere says nothing about today's targets, so just show what was eaten. */}
       <Totals entries={list} settings={settings} targets={!history} />
+      {fast && <div className="fastday"><UtensilsCrossed /><b>Fasting day</b><button className="plain" onClick={() => db.entries.delete(fast.id!)}>Undo</button></div>}
 
       <div className="tl">
         {untimed.length > 0 && slot(null, untimed)}
         {hours.map(h => slot(h, list.filter(e => hourOf(e) === h)))}
       </div>
       {own.length > 0 && !picking && <button className="wide quiet" onClick={() => toggle(own, true)}><CheckCheck />Select all</button>}
+      {!list.length && !fast && <button className="wide quiet small" onClick={markFast}><UtensilsCrossed />Mark as a fasting day</button>}
       {picking && <div className="selbar" role="region" aria-label="Selected foods">
         <div className="selhead"><b>{many(chosen.length)} selected</b><span className="dim">{fmt(total(chosen.map(e => e.n)).sum.kcal)} kcal</span><button className="plain" onClick={() => setPicked(new Set())}>Cancel</button></div>
         <div className="selacts">

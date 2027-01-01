@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarCheck, Trash2 } from 'lucide-react'
 import { db, toKg, toUnit, type Settings } from '../lib/db'
 import { trendLine, weeklyChange, type Weigh } from '../lib/trend'
-import { burnSeries } from '../lib/energy'
+import { burnSeries, logged } from '../lib/energy'
 import { dailyKcal } from '../lib/check'
 import { addDays, friendly, label } from '../lib/dates'
 import { fmt, num } from '../lib/nutrition'
@@ -42,7 +42,7 @@ export function ProgressPage({ today, settings, say, onSettings }: { onSettings:
   const existing = weights.find(w => w.date === date)
   const now = trend.at(-1), burn = series.at(-1)
   const from = range ? addDays(today, -range) : ''
-  const week = days.filter(d => d.date < today && d.date >= addDays(today, -7) && d.kcal > 0)
+  const week = days.filter(d => d.date < today && d.date >= addDays(today, -7) && logged(d))
   const avg = week.length ? week.reduce((a, d) => a + d.kcal, 0) / week.length : null
 
   const save = async () => {

@@ -1,5 +1,5 @@
 import { db, signedRate, toUnit, type Settings, type Checkin } from './db'
-import { estimateBurn, targetFor, type DayKcal } from './energy'
+import { estimateBurn, logged, targetFor, type DayKcal } from './energy'
 import { planFor } from './goal'
 import { macroTargets } from './macros'
 import { trendLine, type Weigh } from './trend'
@@ -8,9 +8,9 @@ import { fmt } from './nutrition'
 
 export async function dailyKcal(): Promise<DayKcal[]> {
   const days = new Map<string, number>()
-  const partial = new Set<string>()
-  await db.entries.each(e => { days.set(e.date, (days.get(e.date) ?? 0) + e.n.kcal); if (e.partial) partial.add(e.date) })
-  return [...days].filter(([date]) => !partial.has(date)).map(([date, kcal]) => ({ date, kcal }))
+  const partial = new Set<string>(), fast = new Set<string>()
+  await db.entries.each(e => { days.set(e.date, (days.get(e.date) ?? 0) + e.n.kcal); if (e.partial) partial.add(e.date); if (e.fast) fast.add(e.date) })
+  return [...days].filter(([date]) => !partial.has(date)).map(([date, kcal]) => ({ date, kcal, fast: fast.has(date) }))
 }
 
 /** Today's calorie target. */
@@ -53,7 +53,7 @@ export async function weeklyCheck(today: string) {
     const burn = s.mode === 'auto' ? e.burn : s.burn
     const next = { ...s, burn, ...withGoal(s, now, today) }
     const before = targetOf(s), after = targetOf(next)
-    const week = days.filter(d => d.date < today && d.date >= addDays(today, -7) && d.kcal > 0)
+    const week = days.filter(d => d.date < today && d.date >= addDays(today, -7) && logged(d))
 
     const why: string[] = []
     if (s.mode === 'auto' && Math.abs(burn - s.burn) >= 10) why.push(`you’re burning about ${fmt(Math.round(burn / 10) * 10)} a day`)
