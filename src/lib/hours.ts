@@ -1,6 +1,6 @@
 import type { Entry } from './db'
 
-export const hourLabel = (h: number) => (h === 0 ? '12am' : h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h - 12}pm`)
+export const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`
 
 /** The hour an entry sits under. Imported day totals have none. Older entries go by when they were added. */
 export const hourOf = (e: Pick<Entry, 'hour' | 'at' | 'imported'>): number | null =>

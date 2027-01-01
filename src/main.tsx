@@ -33,8 +33,8 @@ function App() {
   const done = stored?.done
   useEffect(() => { if (done) void weeklyCheck(today) }, [today, done, stored?.mode])
   useEffect(() => { pane.current?.scrollTo(0, 0) }, [tab, day])
-  const look = stored?.look, accent = stored?.accent
-  useEffect(() => { if (stored) applyTheme(look, accent) }, [!stored, look, accent])
+  const look = stored?.look
+  useEffect(() => { if (stored) applyTheme(look) }, [!stored, look])
 
   if (broken) return <main className="pane"><div className="page"><h1 className="pagetitle">Storage is blocked</h1><p>This app saves everything on your phone and can’t do that here. Turn off private browsing, then open it again.</p></div></main>
   if (!stored) return null

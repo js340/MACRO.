@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Copy, Ellipsis, Plus } from 'lucide-react'
+import { CalendarDays, ChefHat, ChevronLeft, ChevronRight, Copy, Flame, Plus, Utensils, Zap } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, HOURS, type Entry, type Settings } from '../lib/db'
 import { targetsOf } from '../lib/check'
-import { addDays, friendly } from '../lib/dates'
+import { addDays, friendly, label } from '../lib/dates'
 import { hourLabel, hourOf, hoursFor } from '../lib/hours'
-import { fmt, grams, total } from '../lib/nutrition'
-import { GearButton, Screen } from './bits'
+import { fmt, NAMES, total } from '../lib/nutrition'
+import { Bar, GearButton, Screen } from './bits'
 import { AddFood } from './AddFood'
 import { Portion } from './Portion'
 import { QuickAdd } from './QuickAdd'
-import { MacroSummary } from './Summary'
+import { MACROS } from './Summary'
 
 /** How far ahead food can be planned. */
 export const AHEAD = 60
@@ -19,6 +19,55 @@ export const amountText = (e: Pick<Entry, 'amount' | 'portion' | 'quick'>) =>
   e.quick ? 'Quick add' : e.portion === 'g' || e.portion === 'ml' ? `${fmt(e.amount, 1)} ${e.portion}` : `${fmt(e.amount, 2)} × ${e.portion}`
 
 const dayName = (d: string) => (friendly(d) === 'Today' ? 'today' : friendly(d))
+
+/** Monday to Sunday around a day. */
+const weekOf = (day: string) => { const back = (new Date(day + 'T12:00').getDay() + 6) % 7; return Array.from({ length: 7 }, (_, i) => addDays(day, i - back)) }
+const g0 = (v: number | null) => (v === null ? '–' : fmt(Math.round(v)))
+const iconFor = (e: Entry) => (e.quick ? Zap : e.foodId.startsWith('recipe:') ? ChefHat : e.imported ? CalendarDays : Utensils)
+
+function Week({ day, today, settings, setDay }: { day: string; today: string; settings: Settings; setDay: (d: string) => void }) {
+  const days = weekOf(day), last = addDays(today, AHEAD)
+  const eaten = useLiveQuery(async () => {
+    const m = new Map<string, number>()
+    await db.entries.where('date').between(days[0], days[6], true, true).each(e => m.set(e.date, (m.get(e.date) ?? 0) + e.n.kcal))
+    return m
+  }, [days[0]])
+  const target = targetsOf(settings).kcal
+  return (
+    <nav className="week" aria-label="Week">
+      <button className="icon arrow" aria-label="Previous week" onClick={() => setDay(addDays(day, -7))}><ChevronLeft /></button>
+      {days.map(d => {
+        const pct = Math.min(100, ((eaten?.get(d) ?? 0) / target) * 100)
+        return (
+          <button key={d} className={'dayring' + (d === today ? ' now' : '')} aria-pressed={d === day} disabled={d > last} onClick={() => setDay(d)}
+            aria-label={`${label(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${fmt(eaten?.get(d) ?? 0)} kcal`}>
+            <svg viewBox="0 0 40 60" aria-hidden="true"><rect className="track" x="1.5" y="1.5" width="37" height="57" rx="18.5" />{pct > 0 && <rect className="fill" x="1.5" y="1.5" width="37" height="57" rx="18.5" pathLength="100" strokeDasharray={`${pct} 100`} />}</svg>
+            <b>{Number(d.slice(8))}</b><small>{label(d, { weekday: 'short' }).slice(0, 2)}</small>
+          </button>
+        )
+      })}
+      <button className="icon arrow" aria-label="Next week" disabled={addDays(days[6], 1) > last} onClick={() => setDay(addDays(day, 7) > last ? last : addDays(day, 7))}><ChevronRight /></button>
+    </nav>
+  )
+}
+
+/** Calories, protein, carbs and fat in one row, each with its own coloured bar. */
+function Totals({ entries, settings, targets }: { entries: Entry[]; settings: Settings; targets: boolean }) {
+  const { sum, missing } = total(entries.map(e => e.n))
+  const t = targetsOf(settings)
+  const gaps = missing.filter(k => k !== 'kcal')
+  return (<>
+    <div className="macrorow" aria-label="Totals">
+      {MACROS.map(([k, name, , tone]) => (
+        <div key={k} className={'mr ' + tone}>
+          <span className="mt">{k === 'kcal' ? <Flame aria-label={name} /> : <i aria-label={name}>{name[0]}</i>}<b>{Math.round(sum[k])}</b>{targets && <small> / {Math.round(t[k])}</small>}</span>
+          {targets && <Bar value={sum[k]} max={t[k]} tone={tone} over={k === 'protein' ? false : undefined} label={`${fmt(sum[k])} of ${fmt(t[k])} ${name.toLowerCase()}`} />}
+        </div>
+      ))}
+    </div>
+    {gaps.length > 0 && <p className="hint">Some foods don’t list {gaps.map(k => NAMES[k].toLowerCase()).join(' or ')}, so the real total may be higher.</p>}
+  </>)
+}
 
 export function FoodPage({ day, today, setDay, settings, say, onSettings }: { onSettings: () => void; day: string; today: string; setDay: (d: string) => void; settings: Settings; say: (t: string) => void }) {
   const entries = useLiveQuery(() => db.entries.where('date').equals(day).sortBy('at'), [day])
@@ -32,49 +81,55 @@ export function FoodPage({ day, today, setDay, settings, say, onSettings }: { on
   const untimed = list.filter(e => hourOf(e) === null)
   const own = list.filter(e => !e.imported)
   const last = addDays(today, AHEAD)
+  const nowHour = day === today ? new Date().getHours() : -1
 
-  const row = (e: Entry) => (
-    <li key={e.id}><button onClick={() => setEditing(e)}>
-      <span className="what"><b>{e.name}</b><small>{e.imported ? (e.partial ? 'Imported, partly logged day' : 'Imported day total') : amountText(e)}{e.brand && `, ${e.brand}`}</small><small className="pcf">P {grams(e.n.protein)} · C {grams(e.n.carbs)} · F {grams(e.n.fat)}</small></span>
-      <span className="kcal">{fmt(e.n.kcal)}<small> kcal</small></span>
-    </button></li>
-  )
+  const card = (e: Entry) => {
+    const Icon = iconFor(e)
+    return (
+      <li key={e.id}><button className="fcard" onClick={() => setEditing(e)}>
+        <span className="ficon"><Icon /></span>
+        <span className="what"><b>{e.name}{e.brand && <span className="by"> by {e.brand}</span>}</b>
+          <small><i className="tp">{g0(e.n.protein)}P</i> <i className="tc">{g0(e.n.carbs)}C</i> <i className="tf">{g0(e.n.fat)}F</i> · {e.imported ? (e.partial ? 'imported, partly logged' : 'imported day total') : amountText(e)}</small></span>
+        <span className="fk">{fmt(e.n.kcal)}<Flame aria-label="kcal" /></span>
+      </button></li>
+    )
+  }
   const slot = (h: number | null, items: Entry[]) => {
     const t = total(items.map(e => e.n)).sum
     const name = h === null ? 'No time' : hourLabel(h)
+    const pill = <>{name}{h === nowHour && <i className="nowdot" aria-label="now" />}</>
     return (
-      <section className={'hour' + (items.length ? '' : ' none')} key={h ?? 'none'} aria-label={name}>
-        <div className="hourhead">
-          <h2>{name}</h2>
-          {items.length > 0 && <small>{fmt(t.kcal)} kcal · {fmt(t.protein)} g protein</small>}
-          {items.length > 0 && <button className="icon small" aria-label={`Copy or remove ${name} foods`} onClick={() => setMeal({ hour: h, list: items, whole: false })}><Ellipsis /></button>}
-          {h !== null && <button className="icon add" aria-label={`Add food at ${name}`} onClick={() => setAdding(h)}><Plus /></button>}
+      <section className={'tslot' + (items.length ? '' : ' none')} key={h ?? 'none'} aria-label={name}>
+        <div className="thead">
+          {items.length ? <button className="tpill" aria-label={`Copy or remove ${name} foods`} onClick={() => setMeal({ hour: h, list: items, whole: false })}>{pill}</button> : <span className="tpill">{pill}</span>}
+          {h !== null && <button className="tplus" aria-label={`Add food at ${name}`} onClick={() => setAdding(h)}><Plus /></button>}
+          {items.length > 0 && <span className="badges">
+            <span>{fmt(t.kcal)}<i className="bk"><Flame /></i></span><span>{Math.round(t.protein)}<i className="bp">P</i></span><span>{Math.round(t.carbs)}<i className="bc">C</i></span><span>{Math.round(t.fat)}<i className="bf">F</i></span>
+          </span>}
         </div>
-        {items.length > 0 && <ul className="rows">{items.map(row)}</ul>}
+        {items.length > 0 && <ul className="fcards">{items.map(card)}</ul>}
       </section>
     )
   }
 
   return (
     <>
-      <header className="top">
-        <nav className="days" aria-label="Day">
-          <button className="icon" aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}><ChevronLeft /></button>
-          <label className="day"><h1>{friendly(day)}</h1><input type="date" aria-label="Pick a day" max={last} value={day} onChange={e => e.target.value && e.target.value <= last && setDay(e.target.value)} /></label>
-          <button className="icon" aria-label="Next day" disabled={day >= last} onClick={() => setDay(addDays(day, 1))}><ChevronRight /></button>
-        </nav>
+      <header className="logtop">
+        <h1 className="bigdate">{label(day, { weekday: 'short', day: 'numeric', month: 'short' })}</h1>
         {day !== today && <button className="pill" aria-label="Go to today" onClick={() => setDay(today)}>Today</button>}
+        <label className="icon roundbtn" aria-label="Pick a day"><CalendarDays /><input type="date" max={last} value={day} onChange={e => e.target.value && e.target.value <= last && setDay(e.target.value)} /></label>
         <GearButton onClick={onSettings} />
       </header>
+      <Week day={day} today={today} settings={settings} setDay={setDay} />
 
       {settings.note && day === today && (
         <div className="notice"><p>{settings.note}</p><button className="plain" onClick={() => db.settings.update('main', { note: '' })}>OK</button></div>
       )}
 
       {/* A day tracked elsewhere says nothing about today's targets, so just show what was eaten. */}
-      <MacroSummary totals={total(list.map(e => e.n))} targets={history ? null : targetsOf(settings)} />
+      <Totals entries={list} settings={settings} targets={!history} />
 
-      <div className="timeline">
+      <div className="tl">
         {untimed.length > 0 && slot(null, untimed)}
         {hours.map(h => slot(h, list.filter(e => hourOf(e) === h)))}
       </div>

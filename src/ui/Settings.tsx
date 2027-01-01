@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Download } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { db, HOURS, LB, signedRate, toKg, toUnit, type Settings } from '../lib/db'
 import { backupJson, dailyCsv, foodCsv, saveFile } from '../lib/backup'
-import { ACCENTS, LOOKS } from '../lib/theme'
+import { LOOKS } from '../lib/theme'
 import { estimateBurn, FLOOR, targetFor } from '../lib/energy'
 import { applyGoal, dailyKcal, targetOf, trendOn } from '../lib/check'
 import { planFor, weeksAt } from '../lib/goal'
@@ -37,9 +37,6 @@ function ThemePicker({ s, set }: { s: Settings; set: (p: Partial<Settings>) => v
   return (<>
     <h2>Theme</h2>
     <Choice label="Background" value={s.look ?? 'dark'} options={LOOKS} onChange={look => set({ look })} />
-    <div className="swatches" role="radiogroup" aria-label="Colour">
-      {ACCENTS.map(([a, name]) => <button key={a} role="radio" aria-checked={(s.accent ?? 'green') === a} onClick={() => set({ accent: a })}><i data-accent={a}>{(s.accent ?? 'green') === a && <Check />}</i>{name}</button>)}
-    </div>
   </>)
 }
 
@@ -79,6 +76,23 @@ export function SettingsScreen({ s, today, say, onClose }: { s: Settings; today:
   const [start, end] = HOURS(s)
   const hours = Array.from({ length: 24 }, (_, h) => h)
   return (<Screen title="Settings" onClose={onClose}>
+    <section className="group">
+      <h2>Your data</h2>
+      <p className="hint">Everything is stored only on this phone. Deleting the app icon can delete it, so export a backup now and then.</p>
+      <div className="stack">
+        <button className="primary" onClick={async () => saveFile(`macro-backup-${today}.json`, await backupJson(), 'application/json')}><Download />Export all data</button>
+      </div>
+      <p className="hint">One file with your food log, weights, saved foods, recipes, goals, settings and check-ins. Import it here to get everything back, on this phone or another.</p>
+      <h2 className="gap">Import</h2>
+      <p className="hint">A backup from this app (.json) or a MacroFactor export (.xlsx). You choose which parts to bring in, and importing the same file twice won’t make duplicates.</p>
+      <ImportButton say={say} units={s.units} />
+      <h2 className="gap">Spreadsheets</h2>
+      <div className="stack">
+        <button onClick={async () => saveFile(`food-log-${today}.csv`, await foodCsv(), 'text/csv')}>Export food log for Excel</button>
+        <button onClick={async () => saveFile(`daily-totals-${today}.csv`, await dailyCsv(), 'text/csv')}>Export daily totals and weight</button>
+      </div>
+    </section>
+
     <section className="group">
       <h2>Goal</h2>
       <Choice label="Plan by" value={byDate ? 'date' : 'speed'} options={[['date', 'Goal weight by a date'], ['speed', 'Steady speed']]}
@@ -121,18 +135,6 @@ export function SettingsScreen({ s, today, say, onClose }: { s: Settings; today:
       <Choice label="Weight units" value={s.units} options={[['kg', 'kg'], ['lb', 'lb']]} onChange={units => set({ units, rate: s.goal === 'maintain' ? s.rate : snap(s.rate, s.goal, units) })} />
     </section>
 
-    <section className="group">
-      <h2>Import</h2>
-      <p className="hint">A MacroFactor export or a backup from this app. You choose which parts to bring in.</p>
-      <ImportButton say={say} units={s.units} />
-      <h2 className="gap">Back up and export</h2>
-      <p className="hint">Everything is stored only on this phone. Deleting the app icon can delete it, so save a backup now and then.</p>
-      <div className="stack">
-        <button onClick={async () => saveFile(`macro-backup-${today}.json`, await backupJson(), 'application/json')}><Download />Save a backup</button>
-        <button onClick={async () => saveFile(`food-log-${today}.csv`, await foodCsv(), 'text/csv')}>Export food log for Excel</button>
-        <button onClick={async () => saveFile(`daily-totals-${today}.csv`, await dailyCsv(), 'text/csv')}>Export daily totals and weight</button>
-      </div>
-    </section>
     <p className="hint credits">Packaged foods: <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> (ODbL). Basic foods: USDA data, via <a href="https://tempolife.app" target="_blank" rel="noreferrer">TempoLife</a> (tempolife.app, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>), adapted so carbs exclude fibre, like UK labels.</p>
   </Screen>)
 }

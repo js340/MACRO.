@@ -65,6 +65,7 @@ export function NumField({ label, value, unit, min, max, dp = 0, hint, onSave }:
 }
 
 /** over: whether going past max is a problem. It isn't for protein. */
-export const Bar = ({ value, max, label, over = value > max * 1.005 }: { value: number; max: number; label: string; over?: boolean }) => (
-  <div className={'meter' + (over ? ' over' : '')} role="img" aria-label={label}><i style={{ width: `${Math.min(100, max ? (value / max) * 100 : 0)}%` }} /></div>
+export type Tone = 'kcal' | 'p' | 'c' | 'f'
+export const Bar = ({ value, max, label, tone, over = value > max * 1.005 }: { value: number; max: number; label: string; tone?: Tone; over?: boolean }) => (
+  <div className={'meter' + (tone ? ' ' + tone : '') + (over ? ' over' : '')} role="img" aria-label={label}><i style={{ width: `${Math.min(100, max ? (value / max) * 100 : 0)}%` }} /></div>
 )

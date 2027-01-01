@@ -8,6 +8,7 @@ A personal food, calorie and weight tracker that replaces MacroFactor. One user,
 - `npm run build`: type check, then build to `dist/`
 
 - `node scripts/screens.mjs [url] [folder]`: imports a made-up backup through the app and screenshots every main screen. Run `npx vite preview --port 4173` first. Run it before and after any big UI change.
+- `node scripts/data-check.mjs [url]`: exports a backup from the app and imports it on a fresh phone, checks nothing is lost or doubled, and imports a made-up MacroFactor .xlsx twice. Run it after any change to backups, import or the tables.
 
 ## Stack
 React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server and no login. Hosted on Cloudflare Pages by uploading `dist/` to the same project.
@@ -31,6 +32,8 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - **Basic foods** (`src/foods.json`): generated from `scripts/basics.txt`; don't edit the JSON by hand. Carbs exclude fibre, like UK labels. Keep the credits in Settings, the licences require them.
 - **Missing nutrients** are `null`, never 0, and the app says when a total is incomplete.
 - **Import** (`src/lib/importer.ts`, `macrofactor.ts`): MacroFactor `.xlsx` or an app backup. Importing twice must not create duplicates. MacroFactor lists recipes as weighing 100 g, which is wrong, so the recipe sheet wins.
+- **Colours**: blue (`--accent`) for everything except macros: protein red (`--p`), carbs green (`--c`), fat yellow (`--f`). There's no colour picker. Over-target bars keep their colour and get stripes.
+- **Food log look**: based on the user's MacroFactor screenshot: big date, week strip with calorie rings, one row of macro totals, then a timeline of "12:00" pills with + buttons. Tapping an hour's pill opens copy and remove.
 - **Layout**: the page scrolls inside `.pane` and the tab bar sits below it, so the bar can't move. Don't go back to a fixed tab bar.
 
 ## Not yet confirmed on a real iPhone
