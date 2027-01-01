@@ -1,6 +1,8 @@
-// Cloudflare settings: the app is just the files that `npm run build` puts in dist/.
+// Cloudflare settings. The app is just the files that `npm run build` puts in dist/.
+// Cloudflare runs the build itself, so the dashboard's build command can be left empty.
 {
   "name": "macro",
   "compatibility_date": "2026-12-01",
+  "build": { "command": "npm run build" },
   "assets": { "directory": "./dist" }
 }
