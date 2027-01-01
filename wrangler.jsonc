@@ -1,0 +1,6 @@
+// Cloudflare settings: the app is just the files that `npm run build` puts in dist/.
+{
+  "name": "macro",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
