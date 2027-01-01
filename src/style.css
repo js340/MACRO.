@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#111213;--raised:#1d1f21;--line:#33363a;--text:#f2f4f5;--dim:#a2a8ad;--actual:#8c939a;--bad:#ff8a7a;--warn:#f2c14e;--accent:#5aa9ff;--on-accent:#04182e;--p:#ff6b5e;--c:#3ecf74;--f:#f5c542;--r:12px;--tabs:58px;--foot:max(env(safe-area-inset-bottom),6px)}
+:root{color-scheme:dark;--bg:#111213;--raised:#1d1f21;--line:#33363a;--text:#f2f4f5;--dim:#a2a8ad;--actual:#8c939a;--bad:#ff8a7a;--warn:#f2c14e;--accent:#5aa9ff;--on-accent:#04182e;--p:#ff6b5e;--c:#3ecf74;--f:#f5c542;--r:12px;--tabs:52px;--foot:10px}
 :root[data-look=black]{--bg:#000;--raised:#151618;--line:#2b2e31}
 :root[data-look=light]{color-scheme:light;--bg:#f3f5f7;--raised:#fff;--line:#d3d8dd;--text:#15181b;--dim:#575f66;--actual:#7b838a;--bad:#b3261e;--warn:#8a5a00;--p:#c6392d;--c:#1b8a47;--f:#9a6f00}
 [data-accent=green]{--accent:#2fd16b;--on-accent:#06210f}
@@ -88,7 +88,7 @@ input::placeholder{color:var(--dim)}
 .dock{position:sticky;bottom:-24px;margin:auto -16px -24px;padding:28px 16px 12px;background:linear-gradient(transparent,var(--bg) 45%);pointer-events:none;z-index:2}
 .dock button{display:flex;width:100%;pointer-events:auto;min-height:54px}
 .tabs{flex:none;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:var(--foot);height:calc(var(--tabs) + var(--foot))}
-.tabs button{flex:1;max-width:280px;height:100%;min-height:0;border:0;border-radius:0;background:none;color:var(--dim);flex-direction:column;gap:2px;font-size:13px;padding:0}
+.tabs button{flex:1;max-width:280px;height:100%;min-height:0;border:0;border-radius:0;background:none;color:var(--dim);flex-direction:column;justify-content:flex-end;gap:2px;font-size:13px;line-height:1.2;padding:0}
 .tabs [aria-current]{color:var(--accent)}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:var(--r);padding:10px 16px;font-weight:600;font-size:15px;max-width:calc(100% - 32px);width:max-content;z-index:30;pointer-events:none;animation:drop .2s ease-out}
 @keyframes drop{from{opacity:0;translate:0 -8px}}

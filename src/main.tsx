@@ -7,24 +7,6 @@ import { db, defaults } from './lib/db'
 import { weeklyCheck } from './lib/check'
 import { useToday } from './ui/bits'
 import { FoodPage } from './ui/Food'
-
-/**
- * Room under the tab bar for the iPhone's home bar. From the home screen, some iPhones already stop the
- * app above the home bar, and leaving room for it again made a big gap under the tabs.
- */
-function fitFoot() {
-  const probe = document.createElement('div')
-  probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)'
-  document.body.append(probe)
-  const top = parseFloat(getComputedStyle(probe).paddingTop) || 0, bottom = parseFloat(getComputedStyle(probe).paddingBottom) || 0
-  probe.remove()
-  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
-  // Drawn under the status bar means the app starts at the top of the screen, so any height it lacks is at the bottom.
-  const below = standalone && innerHeight > innerWidth && top > 0 ? Math.max(0, screen.height - innerHeight) : 0
-  document.documentElement.style.setProperty('--foot', `${Math.max(6, bottom - below)}px`)
-}
-fitFoot()
-addEventListener('resize', fitFoot)
 import { ProgressPage } from './ui/Progress'
 import { Dashboard } from './ui/Dashboard'
 import { SettingsScreen, Setup } from './ui/Settings'

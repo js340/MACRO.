@@ -37,7 +37,7 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - **Selecting foods**: tap a food's icon or press and hold the food; after that, taps add or remove foods. A bar at the bottom offers Copy to today (same hours), Copy to…, Move to… (a day, and the same hours or one hour) and Delete. "Select all" picks the whole day. Imported day totals can't be picked.
 - **Units**: food is in g and drinks in ml. Basic drinks and oils are converted with a density in `basics.ts`; Open Food Facts products count as drinks from their per-100 ml data or pack size. A new amount starts in g or ml, at the usual portion's size.
 - **Less text**: the user wants no filler hints on the main screens, just the numbers.
-- **Layout**: the page scrolls inside `.pane` and the tab bar sits below it, so the bar can't move. Don't go back to a fixed tab bar. `#root` is pinned with `inset:0`, not `100vh`, which was taller than the screen on the user's iPhone and cut off the tab labels. The room under the tab bar (`--foot`) is set by `fitFoot()` in `main.tsx`: from the home screen the user's iPhone seemed to stop the app above the home bar already, so padding for it again left a big gap.
+- **Layout**: the page scrolls inside `.pane` and the tab bar sits below it, so the bar can't move. Don't go back to a fixed tab bar. `#root` is pinned with `inset:0`, not `100vh`, which was taller than the screen on the user's iPhone and cut off the tab labels. The room under the tab labels is a fixed 10px (`--foot`, with the labels at the bottom of the bar), as the user asked; the iPhone's full home-bar inset (34px) looked like far too much. On the user's phone the home-screen app seems to start below the status bar, which is why `100vh` was about 47px too tall.
 
 ## Not yet confirmed on a real iPhone
 - The v1.2 screens: dashboard weigh-in, hour-by-hour food log, charts, recipes
@@ -46,7 +46,7 @@ React, TypeScript, Vite, Dexie (IndexedDB), Recharts, vite-plugin-pwa. No server
 - Saving a backup through the share sheet
 - Swiping the week strip, and the tab labels no longer being cut off
 - Press and hold to select a food
-- The space under the tab bar (v1.6 measures it)
+- The 10px space under the tab bar
 
 ## Preferences
 - Keep replies short and to the point, and don't overengineer.
