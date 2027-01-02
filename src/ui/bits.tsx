@@ -16,6 +16,18 @@ export function useToday() {
   return day
 }
 
+/**
+ * iPhones only bring up the keyboard during a tap. Call this in the tap; when the real input appears and is
+ * focused, the keyboard moves across to it.
+ */
+export function holdKeyboard() {
+  const i = document.createElement('input')
+  i.className = 'kb-hold'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true')
+  document.body.append(i)
+  i.focus()
+  setTimeout(() => i.remove(), 1500)
+}
+
 export function Screen({ title, onClose, children, closeLabel = 'Close' }: { title: string; onClose: () => void; children: ReactNode; closeLabel?: string }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {

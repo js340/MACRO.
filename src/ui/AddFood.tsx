@@ -20,6 +20,9 @@ type Step = { at: 'list' } | { at: 'scan' } | { at: 'amount'; food: Food } | { a
 export function AddFood({ day, hour, onClose, onAdded, onPick }: { day: string; hour?: number; onClose: () => void; onAdded?: (text: string) => void; onPick?: (food: Food, p: Picked) => void }) {
   const [step, setStep] = useState<Step>({ at: 'list' })
   const [query, setQuery] = useState('')
+  // Ready to type straight away. The + tap held the keyboard open for this.
+  const search = useRef<HTMLInputElement>(null)
+  useEffect(() => { search.current?.focus(); document.querySelectorAll('.kb-hold').forEach(i => i.remove()) }, [])
   const [basics, setBasics] = useState<Food[]>([])
   const [brands, setBrands] = useState<{ q: string; state: 'loading' | 'done' | 'failed'; hits: Hit[] } | null>(null)
   const asked = useRef(0)
@@ -108,7 +111,7 @@ export function AddFood({ day, hour, onClose, onAdded, onPick }: { day: string; 
     <Screen title={onPick ? 'Add ingredient' : 'Add food'} onClose={onClose}>
       <button className="primary wide" onClick={() => setStep({ at: 'scan' })}><ScanBarcode />Scan barcode</button>
       <form className="search" role="search" onSubmit={e => { e.preventDefault(); if (q.length > 1 && brands?.q !== q) void online(); (document.activeElement as HTMLElement)?.blur() }}>
-        <Search /><input type="search" enterKeyHint="search" aria-label="Search foods" placeholder="Search, e.g. banana" autoComplete="off" autoCorrect="off" value={query} onChange={e => setQuery(e.target.value)} />
+        <Search /><input ref={search} type="search" enterKeyHint="search" aria-label="Search foods" placeholder="Search, e.g. banana" autoComplete="off" autoCorrect="off" value={query} onChange={e => setQuery(e.target.value)} />
       </form>
       {mine.length > 0 && <section><h2>{q.length < 2 ? 'Recent' : 'Your foods'}</h2><ul className="rows">{mine.map(row)}</ul></section>}
       {unused.length > 0 && <section><h2>Saved foods and recipes</h2><ul className="rows">{unused.map(row)}</ul></section>}

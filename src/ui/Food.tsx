@@ -6,7 +6,7 @@ import { targetsOf } from '../lib/check'
 import { addDays, friendly, label } from '../lib/dates'
 import { hourLabel, hourOf, hoursFor } from '../lib/hours'
 import { fmt, KEYS, NAMES, total, type Nutrients } from '../lib/nutrition'
-import { Bar, Choice, GearButton, Screen } from './bits'
+import { Bar, Choice, GearButton, holdKeyboard, Screen } from './bits'
 import { AddFood } from './AddFood'
 import { Portion } from './Portion'
 import { QuickAdd } from './QuickAdd'
@@ -182,7 +182,7 @@ export function FoodPage({ day, today, setDay, settings, say, onSettings }: { on
       <section className={'tslot' + (items.length ? '' : ' none')} key={h ?? 'none'} aria-label={name}>
         <div className="thead">
           {items.some(e => !e.imported) ? <button className="tpill" aria-label={`Select ${name} foods`} onClick={() => toggle(items.filter(e => !e.imported))}>{pill}</button> : <span className="tpill">{pill}</span>}
-          {h !== null && <button className="tplus" aria-label={`Add food at ${name}`} onClick={() => setAdding(h)}><Plus /></button>}
+          {h !== null && <button className="tplus" aria-label={`Add food at ${name}`} onClick={() => { holdKeyboard(); setAdding(h) }}><Plus /></button>}
           {items.length > 0 && <span className="badges">
             <span>{fmt(t.kcal)}<i className="bk"><Flame /></i></span><span>{Math.round(t.protein)}<i className="bp">P</i></span><span>{Math.round(t.carbs)}<i className="bc">C</i></span><span>{Math.round(t.fat)}<i className="bf">F</i></span>
           </span>}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { KEYS, fmt, grams as g, num, total, type Food, type Ingredient, type Nutrients } from '../lib/nutrition'
 import { today } from '../lib/dates'
-import { Screen } from './bits'
+import { holdKeyboard, Screen } from './bits'
 import { AddFood } from './AddFood'
 import { amountText } from './Food'
 
@@ -47,7 +47,7 @@ export function RecipeBuilder({ from, onSave, onClose, onDelete }: { from?: Food
             <span className="kcal">{fmt(i.n.kcal)}<small> kcal</small></span>
             <button className="icon small" aria-label={`Remove ${i.name}`} onClick={() => setItems(items.filter((_, k) => k !== n))}><X /></button></li>
         ))}</ul>}
-      <button className="wide" onClick={() => setPicking(true)}><Plus />Add ingredient</button>
+      <button className="wide" onClick={() => { holdKeyboard(); setPicking(true) }}><Plus />Add ingredient</button>
       {items.length > 0 && <dl className="stats">
         <div><dt>Whole recipe</dt><dd>{fmt(sum.kcal)} kcal</dd></div>
         <div><dt>Per serving</dt><dd>{each === null ? 'n/a' : `${fmt(each)} kcal`}</dd></div>
